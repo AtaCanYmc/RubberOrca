@@ -108,7 +108,7 @@ jobs:
 
       - name: Checkout AtaCanYmc/homebrew-tap
         if: steps.check_token.outputs.enabled == 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: AtaCanYmc/homebrew-tap
           token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
