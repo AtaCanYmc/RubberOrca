@@ -5,6 +5,8 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -87,3 +89,53 @@ jobs:
               sys.exit(1)
           print("Internal documentation links verified.")
           '
+
+  # Merges here instead of through `gh pr merge --auto`: GitHub blocks
+  # pull_request_target on public repositories, and main has no required checks
+  # for --auto to wait on. This job never checks out pull request code.
+  auto-merge:
+    name: Auto-Merge
+    needs: [test-and-build, governance]
+    if: >-
+      github.event_name == 'pull_request' &&
+      !github.event.pull_request.draft &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event.pull_request.user.login == github.repository_owner ||
+      github.event.pull_request.user.login == 'dependabot[bot]')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PR_URL: ${{ github.event.pull_request.html_url }}
+    steps:
+      - name: Fetch Dependabot metadata
+        id: metadata
+        if: github.event.pull_request.user.login == 'dependabot[bot]'
+        uses: dependabot/fetch-metadata@v3
+
+      - name: Merge and start main workflows
+        if: >-
+          github.event.pull_request.user.login == github.repository_owner ||
+          steps.metadata.outputs.update-type == 'version-update:semver-minor' ||
+          steps.metadata.outputs.update-type == 'version-update:semver-patch'
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          files=$(gh pr diff "$PR_URL" --name-only)
+          if grep -q '^\.github/workflows/' <<< "$files"; then
+            echo "::notice::GITHUB_TOKEN cannot merge workflow changes. Merge this pull request manually."
+            exit 0
+          fi
+
+          gh pr merge "$PR_URL" --squash --match-head-commit "$HEAD_SHA"
+
+          # A push made with GITHUB_TOKEN does not trigger workflows, so start them.
+          gh workflow run ci.yml --ref main
+          gh workflow run release-please.yml --ref main
+          if grep -q '^site/' <<< "$files"; then
+            gh workflow run deploy-pages.yml --ref main
+          fi
