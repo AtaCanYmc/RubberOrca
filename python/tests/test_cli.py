@@ -1,3 +1,4 @@
+import io
 import sys
 import unittest
 from pathlib import Path
@@ -77,6 +78,12 @@ class TestCli(unittest.TestCase):
         rc = main(["--port", "/dev/null", "jiggler", "on"])
         self.assertEqual(rc, 0)
         mock_send.assert_called_once()
+
+    @patch("rubberorca.cli.send_command", return_value=Ack(seq=1, ok=True, code=0, text="demo.orca (42 B)\n"))
+    def test_script_list_prints_listing(self, _mock_send):
+        with patch("sys.stdout", new_callable=io.StringIO) as out:
+            self.assertEqual(main(["script", "list"]), 0)
+        self.assertEqual(out.getvalue(), "demo.orca (42 B)\nACK seq=1 OK\n")
 
     @patch("rubberorca.cli.send_command", return_value=Ack(seq=1, ok=False, code=1))
     def test_main_returns_two_on_nack(self, _mock_send):

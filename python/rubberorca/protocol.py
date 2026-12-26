@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from typing import Optional
 
 STX = 0x02
 ETX = 0x03
@@ -22,6 +23,7 @@ class Ack:
     seq: int
     ok: bool
     code: int
+    text: str = ""
 
 
 def escape_text(text: str) -> str:
@@ -55,3 +57,22 @@ def parse_ack(raw: bytes | bytearray) -> Ack:
     if raw[1] != VERSION:
         raise ProtocolError(f"Unsupported ACK version: {raw[1]}")
     return Ack(seq=raw[2], ok=bool(raw[3]), code=raw[4])
+
+
+def ack_received(raw: bytes | bytearray) -> bool:
+    """Report whether a device response contains its whole ACK."""
+    start = raw.find(STX)
+    return start >= 0 and len(raw) >= start + ACK_LEN
+
+
+def parse_response(raw: bytes | bytearray) -> Optional[Ack]:
+    """Parse a device response, or return None until its ACK has fully arrived.
+
+    Commands such as `help` and `script list` send plain text before the ACK.
+    That text never contains STX, so the first STX marks the start of the ACK.
+    """
+    if not ack_received(raw):
+        return None
+    start = raw.find(STX)
+    ack = parse_ack(raw[start : start + ACK_LEN])
+    return replace(ack, text=raw[:start].decode("utf-8", errors="replace"))

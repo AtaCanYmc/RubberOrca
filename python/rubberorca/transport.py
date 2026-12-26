@@ -1,17 +1,18 @@
 from __future__ import annotations
 
 import asyncio
+import time
 from typing import Optional
 
 from .protocol import (
-    ACK_LEN,
     BLE_CHUNK_SIZE,
     CHAR_UUID,
     SERVICE_UUID,
     Ack,
     ProtocolError,
+    ack_received,
     build_frame,
-    parse_ack,
+    parse_response,
 )
 
 
@@ -41,7 +42,7 @@ async def send_ble_frame(
     timeout: float = 3.0,
     expect_ack: bool = True,
 ) -> Optional[Ack]:
-    """Send raw bytes over BLE GATT 0xFFE1 and optionally await a 6-byte ACK."""
+    """Send raw bytes over BLE GATT 0xFFE1 and optionally await the ACK."""
     from bleak import BleakClient, BleakScanner
 
     target = address
@@ -59,7 +60,7 @@ async def send_ble_frame(
 
     def on_notify(_sender: object, data: bytearray) -> None:
         rx_buf.extend(data)
-        if len(rx_buf) >= ACK_LEN:
+        if ack_received(rx_buf):
             ack_event.set()
 
     async with BleakClient(target, timeout=timeout) as client:
@@ -73,7 +74,7 @@ async def send_ble_frame(
             return None
 
         await asyncio.wait_for(ack_event.wait(), timeout=timeout)
-        return parse_ack(rx_buf[:ACK_LEN])
+        return parse_response(rx_buf)
 
 
 def send_serial_frame(
@@ -83,7 +84,7 @@ def send_serial_frame(
     timeout: float = 3.0,
     expect_ack: bool = True,
 ) -> Optional[Ack]:
-    """Send raw bytes over USB CDC Serial and optionally read a 6-byte ACK."""
+    """Send raw bytes over USB CDC Serial and optionally read the ACK."""
     import serial
 
     with serial.Serial(port, baud, timeout=timeout) as ser:
@@ -92,10 +93,14 @@ def send_serial_frame(
         ser.flush()
         if not expect_ack:
             return None
-        raw = ser.read(ACK_LEN)
-        if len(raw) != ACK_LEN:
-            raise ProtocolError(f"Timed out waiting for ACK on {port} (got {len(raw)} bytes)")
-        return parse_ack(raw)
+        raw = bytearray()
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            raw.extend(ser.read(ser.in_waiting or 1))
+            ack = parse_response(raw)
+            if ack:
+                return ack
+        raise ProtocolError(f"Timed out waiting for ACK on {port} (got {len(raw)} bytes)")
 
 
 def send_command(
