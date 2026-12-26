@@ -15,7 +15,7 @@ Gate the Wi-Fi Workstation strictly to N16R8 (`-DRO_ENABLE_WIFI_WORKSTATION`) wi
 - **Off by default on boot:** `WiFi.mode(WIFI_OFF)` until explicitly activated via `wifi on` or `wifi ap "<ssid>" "<pass>"`.
 - **Mandatory WPA2-PSK:** Rejects SoftAP passwords shorter than 8 characters; unencrypted open APs are disallowed.
 - **Dual-port server:** Built-in `WebServer` on port `80` (PROGMEM single-file OtterDeck UI, `/api/cmd`, `/api/scripts`, `/api/ota`) plus `links2004/WebSockets` on port `81` for low-latency live mouse and ACK streaming.
-- **Authenticated API and A/B OTA:** Every HTTP API, WebSocket session (`auth <token>`), and OTA upload (`X-Orca-Token`) verifies against an NVS-stored token (`>= 12` chars) using `constant_time_equals()`. `/api/ota` returns `403` when no token is configured and writes to the passive `ota_0`/`ota_1` partition via `Update` for automatic bootloader rollback on corrupted images.
+- **Authenticated API and A/B OTA:** Every HTTP API, WebSocket session (`auth <token>`), and OTA upload (`X-Orca-Token`) verifies against an NVS-stored token (`>= 12` chars) using `constant_time_equals()`. When no token is configured, `/api/cmd` and `/api/scripts` return `403` and `/api/ota` returns `401`. `/api/ota` writes to the passive `ota_0`/`ota_1` partition via `Update` for automatic bootloader rollback on corrupted images.
 
 ## Consequences
 
