@@ -11,7 +11,7 @@ Turn a small ESP32-S3 board into a wired USB keyboard, mouse, and media remote t
 [![PyPI](https://img.shields.io/pypi/v/rubberorca.svg)](https://pypi.org/project/rubberorca/)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 
-[Flash from your browser](https://atacanymc.github.io/RubberOrca/#flash) | [Documentation](docs/README.md) | [Control PWA](https://atacanymc.github.io/RubberDeck/) | [Releases](https://github.com/AtaCanYmc/RubberOrca/releases)
+[Flash from your browser](https://atacanymc.com.tr/RubberOrca/#flash) | [Documentation](docs/README.md) | [Control PWA](https://atacanymc.com.tr/RubberDeck/) | [Releases](https://github.com/AtaCanYmc/RubberOrca/releases)
 
 </div>
 
@@ -27,7 +27,7 @@ The target computer sees an ordinary wired USB device, so it needs no driver, Bl
 
 You need an [ESP32-S3 Super Mini or N16R8 DevKitC](docs/hardware.md) and a USB-C data cable.
 
-**1. Flash the firmware.** Open the [web flasher](https://atacanymc.github.io/RubberOrca/#flash) in desktop Chrome, Edge, or Opera and follow the steps. On the N16R8, use the port marked `USB`, not `UART`.
+**1. Flash the firmware.** Open the [web flasher](https://atacanymc.com.tr/RubberOrca/#flash) in desktop Chrome, Edge, or Opera and follow the steps. On the N16R8, use the port marked `USB`, not `UART`.
 
 **2. Install the command-line tool.**
 
@@ -72,7 +72,7 @@ orca.key("enter")
 
 An MCP client connected this way can type on the target computer. Review its tool calls before approving them.
 
-**Browser or phone:** open the [RubberDeck Control PWA](https://atacanymc.github.io/RubberDeck/) ([source](https://github.com/AtaCanYmc/RubberDeck)).
+**Browser or phone:** open the [RubberDeck Control PWA](https://atacanymc.com.tr/RubberDeck/) ([source](https://github.com/AtaCanYmc/RubberDeck)).
 
 See the [CLI, SDK, and MCP reference](docs/cli-and-mcp.md) and [examples](docs/examples.md) for more.
 
