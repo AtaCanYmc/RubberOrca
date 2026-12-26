@@ -15,7 +15,7 @@ This guide takes you from a blank board to a typed line of text.
 
 1. Connect the board. On the N16R8, use the port marked `USB`.
 2. Hold `BOOT`, tap `RST`, then release `BOOT` to enter download mode.
-3. Open the [web flasher](https://atacanymc.github.io/RubberOrca/#flash), choose your board, and select **Connect and flash**.
+3. Open the [web flasher](https://atacanymc.com.tr/RubberOrca/#flash), choose your board, and select **Connect and flash**.
 4. Choose the serial port that appears. Accept the erase prompt for a first install. Erasing removes any saved macros, scripts, and settings.
 5. Press `RST` when the flasher finishes.
 

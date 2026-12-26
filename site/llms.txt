@@ -11,7 +11,7 @@
 
 ## Links
 
-- Web Serial Flasher: https://atacanymc.github.io/RubberOrca/
+- Web Serial Flasher: https://atacanymc.com.tr/RubberOrca/
 - Repository: https://github.com/AtaCanYmc/RubberOrca
 - Releases: https://github.com/AtaCanYmc/RubberOrca/releases
 - Getting Started: https://github.com/AtaCanYmc/RubberOrca/blob/main/docs/getting-started.md
