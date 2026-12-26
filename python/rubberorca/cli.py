@@ -38,6 +38,8 @@ def build_command_from_args(args: argparse.Namespace) -> str:
             return f"macro define {args.slot} {{ {args.body} }}"
         if args.macro_cmd == "run":
             return f"macro run {args.slot}"
+    if cmd == "status":
+        return "status"
     if cmd == "ble-name":
         return f'ble name "{args.name}"'
     if cmd == "ble-passkey":
@@ -83,6 +85,8 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
 
     sub.add_parser("scan", help="Scan for BLE 0xFFE0 devices and list serial ports")
+
+    sub.add_parser("status", help="Show uptime, heap, storage, BLE signal, and layout")
 
     p_send = sub.add_parser("send", help="Send a raw command or &&/; chain")
     p_send.add_argument("payload", help="Raw command string")

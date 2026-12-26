@@ -26,7 +26,7 @@ Milestones reflect planned engineering work grouped by release target. Items are
 
 ## v2.1.0: Reliability, Diagnostics and Field-Ready Polish
 
-- [ ] Device health telemetry command (`status` / `info`) reporting heap, LittleFS usage, uptime, BLE RSSI, and active layout.
+- [x] Device health telemetry command (`status` / `info`) reporting heap, LittleFS usage, uptime, BLE RSSI, and active layout.
 - [ ] BLE MTU negotiation and chunked write reassembly for long macro/script payloads without fragmentation drops.
 - [ ] Hardware watchdog (`esp_task_wdt`) and brownout recovery guards to prevent lockups during long `delay` or macro chains.
 - [ ] Automated Hardware-in-the-Loop (HIL) smoke test suite in Python (`pytest` + USB CDC + BLE) for pre-release gating.

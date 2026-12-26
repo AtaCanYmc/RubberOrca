@@ -7,6 +7,7 @@ void scriptStore_init();
 bool scriptStore_save(const char* name, const char* body, bool append);
 bool scriptStore_delete(const char* name);
 void scriptStore_listText();
+bool scriptStore_usage(size_t* used, size_t* total);
 bool scriptStore_run(const char* name);
 
 #ifdef ARDUINO_ARCH_ESP32

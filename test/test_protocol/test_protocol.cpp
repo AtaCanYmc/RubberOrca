@@ -36,6 +36,7 @@ struct MockState {
   std::string wifiSsid;
   std::string wifiPass;
   std::string otaToken;
+  BackendHealth health = {};
 
   void reset() {
     sentBytes.clear();
@@ -62,6 +63,7 @@ struct MockState {
     wifiSsid.clear();
     wifiPass.clear();
     otaToken.clear();
+    health = {};
   }
 } mock;
 
@@ -105,6 +107,7 @@ void backend_send_bytes(const uint8_t* data, size_t len) {
   mock.sentBytes.insert(mock.sentBytes.end(), data, data + len);
 }
 void backend_send_text(const char* text) { mock.sentText += text; }
+void backend_read_health(BackendHealth* out) { *out = mock.health; }
 void backend_key_write_char(char c) { mock.typedChars.push_back(c); }
 void backend_key_write(KeyCode key) { mock.keysWritten.push_back(key); }
 void backend_key_hid_stroke(uint8_t modifiers, uint8_t keycode) {
@@ -400,6 +403,25 @@ void test_v2_scripts_ducky_wifi_and_ota() {
   TEST_ASSERT_EQUAL_STRING("MyStrongOtaToken1", mock.otaToken.c_str());
 }
 
+void test_status_reports_health() {
+  mock.health = {4294967295u, 200000, 150000, 8192, 917504, true, -127};
+  mock.layout = 1;
+  feedFrame(buildFrame(VERSION, 50, "status"));
+  assertAck(50, 1, 0);
+  TEST_ASSERT_EQUAL_STRING(
+      "uptime_s=4294967295\nheap_free=200000\nheap_min=150000\n"
+      "fs_used=8192\nfs_total=917504\nble_rssi=-127\nlayout=tr_q\n",
+      mock.sentText.c_str());
+
+  // Without a BLE client or a mounted filesystem
+  mock.reset();
+  feedFrame(buildFrame(VERSION, 51, "info"));
+  assertAck(51, 1, 0);
+  TEST_ASSERT_EQUAL_STRING(
+      "uptime_s=0\nheap_free=0\nheap_min=0\nfs_used=0\nfs_total=0\nble_rssi=none\nlayout=us\n",
+      mock.sentText.c_str());
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_valid_type_frame_and_escapes);
@@ -414,5 +436,6 @@ int main() {
   RUN_TEST(test_security_bounds_and_sanitization);
   RUN_TEST(test_ble_passkey_and_turkish_q_layout);
   RUN_TEST(test_v2_scripts_ducky_wifi_and_ota);
+  RUN_TEST(test_status_reports_health);
   return UNITY_END();
 }

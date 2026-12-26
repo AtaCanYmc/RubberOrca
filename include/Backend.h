@@ -50,6 +50,18 @@ enum class MouseBtn : uint8_t {
 void backend_send_bytes(const uint8_t* data, size_t len);
 void backend_send_text(const char* text);
 
+// Device health for the `status` command
+struct BackendHealth {
+  uint32_t uptimeS;
+  uint32_t heapFree;
+  uint32_t heapMinFree;  // Lowest free heap since boot
+  uint32_t fsUsed;
+  uint32_t fsTotal;  // 0 when LittleFS is not mounted
+  bool bleRssiValid;  // False without a BLE client
+  int8_t bleRssi;
+};
+void backend_read_health(BackendHealth* out);
+
 // Native USB HID actions
 void backend_key_write_char(char c);
 void backend_key_write(KeyCode key);

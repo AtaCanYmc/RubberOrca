@@ -30,6 +30,7 @@ class TestSdk(unittest.TestCase):
             (lambda: self.orca.set_ble_name("OrcaMini"), 'ble name "OrcaMini"'),
             (lambda: self.orca.set_ble_passkey(482913), "ble passkey 482913"),
             (lambda: self.orca.set_layout("tr_q"), "layout tr_q"),
+            (self.orca.status, "status"),
         ]
         for fn, expected in calls:
             self.sender.reset_mock()

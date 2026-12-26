@@ -110,6 +110,7 @@ Send these through `rubberorca send`, the SDK's `send()`, or a [framed packet](d
 | `wifi ap` | `"ssid" "password"` | Saves WPA2 credentials and starts the access point. N16R8 only. |
 | `ota token` | `"token"\|off` | Sets or clears the web API and OTA token. N16R8 only. |
 | `vibrate` | `<ms>` | Pulses `VIB_PIN` when it is defined at build time. |
+| `status`, `info` | None | Reports uptime, free memory, script storage, BLE signal, and layout. |
 | `help`, `?` | None | Prints the command list. |
 
 Join commands with `&&` or `;`. Both separators run every command in order, even when an earlier one fails. The board reports an error if any command failed.

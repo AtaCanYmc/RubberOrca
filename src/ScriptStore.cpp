@@ -99,6 +99,13 @@ void scriptStore_listText() {
   if (!any) backend_send_text("(no scripts)\n");
 }
 
+bool scriptStore_usage(size_t* used, size_t* total) {
+  if (!fsReady || !used || !total) return false;
+  *used = LittleFS.usedBytes();
+  *total = LittleFS.totalBytes();
+  return true;
+}
+
 String scriptStore_listJson() {
   String json = "[";
   if (!fsReady) return "[]";
