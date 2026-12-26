@@ -1,8 +1,8 @@
-[Back to Documentation](README.md) | [Back to Root README](../README.md)
+[Back to Documentation](README.md)
 
 # Hardware Guide
 
-RubberOrca compiles from one `platformio.ini` for two ESP32-S3 boards.
+RubberOrca supports two ESP32-S3 boards. Choose the Super Mini for a small USB dongle. Choose the N16R8 DevKitC if you want the [Wi-Fi workstation](wifi-workstation.md) or more script storage.
 
 ## Board Comparison
 
@@ -14,6 +14,8 @@ RubberOrca compiles from one `platformio.ini` for two ESP32-S3 boards.
 | PSRAM | 2 MB QSPI | 8 MB OPI |
 | Partition Table | `huge_app.csv` (3 MB app) | `default_16MB.csv` (6.5 MB app) |
 | USB-C Ports | 1 (Native USB OTG) | 2 (`USB` OTG and `UART` bridge) |
+| LittleFS Script Storage | 896 KB | 3.375 MB |
+| Wi-Fi Workstation | No | Yes |
 | Form Factor | Compact USB dongle | Development board |
 
 ## USB-C Port Selection

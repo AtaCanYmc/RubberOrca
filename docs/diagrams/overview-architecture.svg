@@ -1,15 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 260" width="920" height="260" role="img" aria-label="RubberOrca Overview Architecture">
   <style>
-    .bg { fill: #09090b; }
-    .box { fill: #131317; stroke: rgba(255,255,255,0.22); stroke-width: 1.2; }
-    .box-accent { fill: #1b1b20; stroke: #ff4500; stroke-width: 1.5; }
-    .title { fill: #f4f4f5; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11px; font-weight: 700; }
-    .sub { fill: #9898a3; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 9px; }
-    .hdr { fill: #9898a3; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 10px; letter-spacing: 0.1em; }
+    .bg { fill: #0f1418; }
+    .box { fill: #182027; stroke: rgba(255,255,255,0.22); stroke-width: 1.2; }
+    .box-accent { fill: #1d2831; stroke: #4db8e8; stroke-width: 1.5; }
+    .title { fill: #edf6fd; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11px; font-weight: 700; }
+    .sub { fill: #9db0bd; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 9px; }
+    .hdr { fill: #9db0bd; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 10px; }
     .edge { stroke: rgba(255,255,255,0.45); stroke-width: 1.4; fill: none; }
-    .edge-accent { stroke: #ff4500; stroke-width: 1.6; fill: none; }
-    .lbl { fill: #d4d4d8; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 9px; }
-    .lbl-accent { fill: #ff4500; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 9px; font-weight: 700; }
+    .edge-accent { stroke: #4db8e8; stroke-width: 1.6; fill: none; }
+    .lbl { fill: #d3e0e9; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 9px; }
+    .lbl-accent { fill: #4db8e8; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 9px; font-weight: 700; }
   </style>
   <defs>
     <marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
@@ -19,12 +19,12 @@
       <path d="M 7 1 L 1 4 L 7 7 z" fill="rgba(255,255,255,0.65)" />
     </marker>
     <marker id="arr-acc" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M 1 1 L 7 4 L 1 7 z" fill="#ff4500" />
+      <path d="M 1 1 L 7 4 L 1 7 z" fill="#4db8e8" />
     </marker>
   </defs>
 
   <rect width="920" height="260" class="bg" />
-  <text x="20" y="26" class="hdr">FIG 00 // RUBBERORCA SINGLE-SOC ARCHITECTURE (BLE 5.0 + USB CDC -&gt; USB HID)</text>
+  <text x="20" y="26" class="hdr">RUBBERORCA SINGLE-SOC ARCHITECTURE (BLE 5.0 + USB CDC -&gt; USB HID)</text>
 
   <!-- Clients -->
   <rect x="20" y="88" width="136" height="64" rx="6" class="box" />

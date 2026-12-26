@@ -25,12 +25,16 @@ Examples:
 
 ## Local Verification
 
-Run all three commands locally and confirm zero failures before submitting a pull request:
+Run the full check before submitting a pull request. It runs the native and Python tests, builds both boards, and checks the Markdown files:
 
 ```bash
-pio test -e native
-pio run -e esp32s3_supermini
-pio run -e esp32s3_n16r8
+make check
+```
+
+For changes to the site, serve it locally and check it in a browser:
+
+```bash
+python3 -m http.server 8000 --directory site
 ```
 
 ## Pull Request Checklist
@@ -38,4 +42,4 @@ pio run -e esp32s3_n16r8
 - All native Unity tests pass.
 - Both `esp32s3_supermini` and `esp32s3_n16r8` compile with zero warnings.
 - Protocol or command changes include matching unit tests in `test/test_protocol/test_protocol.cpp`.
-- Documentation in `README.md` reflects any new commands, flags, or hardware targets.
+- A new or changed command is updated in `sendHelp()`, the `README.md` command table, `docs/protocol.md`, and the native tests.

@@ -1,4 +1,4 @@
-[Back to Root README](../README.md)
+[Project README](https://github.com/AtaCanYmc/RubberOrca#readme) | [Full reference](https://github.com/AtaCanYmc/RubberOrca/blob/main/docs/cli-and-mcp.md)
 
 # RubberOrca Python SDK, CLI, and MCP Server
 
@@ -39,6 +39,8 @@ rubberorca jiggler toggle
 rubberorca macro define m0 'type "git status" && enter'
 rubberorca macro run m0
 rubberorca ble-name "OrcaMini"
+rubberorca script save demo.orca 'STRINGLN Hello from LittleFS'
+rubberorca script run demo.orca
 rubberorca raw-byte 0x32
 
 # Send over USB CDC Serial instead of BLE
@@ -47,7 +49,7 @@ rubberorca --port /dev/cu.usbmodem1101 send 'type "ok" && enter'
 
 ## MCP Server
 
-`rubberorca-mcp` exposes RubberOrca tools over stdio JSON-RPC 2.0 with zero extra dependencies (`scan_devices`, `type_text`, `press_key`, `media_control`, `mouse_action`, `jiggler`, `macro_define`, `macro_run`, `send_command`).
+`rubberorca-mcp` exposes RubberOrca tools over stdio JSON-RPC 2.0 without extra dependencies (`scan_devices`, `type_text`, `press_key`, `media_control`, `mouse_action`, `jiggler`, `macro_define`, `macro_run`, `send_command`).
 
 Example MCP client configuration (`mcp_config.json`):
 

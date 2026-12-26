@@ -1,6 +1,6 @@
 # Roadmap
 
-Milestones reflect planned engineering work grouped by release target. Items are grounded in hardware reliability, host-side stealth, and operator ergonomics.
+Milestones reflect planned engineering work grouped by release target. Items are grounded in hardware reliability, host compatibility, and operator ergonomics.
 
 ## v1.0.0: Core ESP32-S3 Parity
 
@@ -34,7 +34,7 @@ Milestones reflect planned engineering work grouped by release target. Items are
 ## v2.2.0: Multi-Layout, DuckyScript 3.0 and Macro Ergonomics
 
 - [ ] Additional ISO/ANSI keyboard layout tables (`de`, `fr`, `uk`) with compile-time selection to preserve Super Mini flash budget.
-- [ ] Extended DuckyScript control flow (`REPEAT`, `DEFAULT_DELAY`, `STRINGLN`) in `script run`.
+- [ ] Extended DuckyScript control flow (`REPEAT` and later DuckyScript 3.0 features; `DEFAULT_DELAY` and `STRINGLN` already work) in `script run`.
 - [ ] Portable JSON backup/restore (`rubberorca export` / `rubberorca import`) for NVS macros, LittleFS scripts, and BLE settings.
 - [ ] Physical `BOOT` button short-press trigger to run a designated macro slot (`m0`) without a connected client.
 
