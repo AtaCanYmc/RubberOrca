@@ -38,6 +38,8 @@ The CLI prints `ERR(code=N)` and exits with status `2` when the board rejects a 
 
 **The command ran, but the CLI reported a timeout.** The board replies after the whole chain finishes. Set `--timeout` higher than the total delay in the command.
 
+**A macro or script will not stop.** Run `rubberorca stop`. If another BLE client is connected, send it from that client or over USB with `--port`. Firmware 0.1.4 and earlier does not support `stop`, so press `RST` instead.
+
 ## Reset everything
 
 This erases the firmware, macros, scripts, and settings. Flash the board again afterward.

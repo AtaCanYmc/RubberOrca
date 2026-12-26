@@ -6,10 +6,9 @@ To suggest or pick up an item, [open an issue](https://github.com/AtaCanYmc/Rubb
 
 ## Now: ready for 1.0
 
-The features for a first stable release exist. What is missing is proof on real hardware and a safe way to stop a running command.
+The features for a first stable release exist. What is missing is proof on real hardware and recovery from lockups.
 
 - [ ] **Verify both boards.** Complete the [hardware checklist](docs/hardware-verification.md) on a Super Mini and an N16R8, and record the firmware version, operating system, and results.
-- [ ] **Stop a running command.** Commands, macros, and scripts block the main loop, so nothing can interrupt them today. Add a stop command that works over BLE, USB, and the web UI, and releases any held keys.
 - [ ] **Report the firmware version.** Add it to `status`, so users and clients can tell which commands a board supports.
 - [ ] **Recover from lockups.** Enable the task watchdog without triggering it during a valid `delay` of up to 30 seconds, and report the last reset reason in `status`.
 
@@ -37,6 +36,7 @@ The features for a first stable release exist. What is missing is proof on real 
 **Unreleased, on `main`**
 
 - [x] `status` command with uptime, memory, script storage, BLE signal, and layout. Not yet checked on a physical board.
+- [x] `stop` command that interrupts a running command, macro, or script over BLE, USB, or the web UI. Not yet checked on a physical board.
 - [x] `script list` and `help` output in the Python client.
 
 **Available in v0.1.4**

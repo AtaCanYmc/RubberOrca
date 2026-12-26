@@ -38,6 +38,18 @@ TOOLS: list[dict[str, Any]] = [
         },
     },
     {
+        "name": "stop",
+        "description": "Stop the running command, macro, or script and release held keys. The jiggler keeps its state.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "port": {"type": "string"},
+                "address": {"type": "string"},
+            },
+            "additionalProperties": False,
+        },
+    },
+    {
         "name": "type_text",
         "description": "Type ASCII text onto the target host over wired USB HID keyboard.",
         "inputSchema": {
@@ -214,6 +226,9 @@ class RubberOrcaMcpServer:
 
         if name == "device_status":
             return self._dispatch_wire("status", args)
+
+        if name == "stop":
+            return self._dispatch_wire("stop", args)
 
         if name == "type_text":
             text = str(args["text"])

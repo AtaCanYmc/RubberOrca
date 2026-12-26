@@ -37,6 +37,9 @@ struct MockState {
   std::string wifiPass;
   std::string otaToken;
   BackendHealth health = {};
+  std::vector<uint8_t> lateInput;  // Arrives on poll number lateInputPoll
+  int lateInputPoll = 0;
+  int polls = 0;
 
   void reset() {
     sentBytes.clear();
@@ -64,6 +67,9 @@ struct MockState {
     wifiPass.clear();
     otaToken.clear();
     health = {};
+    lateInput.clear();
+    lateInputPoll = 0;
+    polls = 0;
   }
 } mock;
 
@@ -90,6 +96,17 @@ void feedFrame(const std::vector<uint8_t>& frame) {
   packetParser_process();
 }
 
+void sendLater(const std::vector<uint8_t>& frame, int poll) {
+  mock.lateInput = frame;
+  mock.lateInputPoll = poll;
+  mock.polls = 0;
+}
+
+void assertAcks(const std::vector<uint8_t>& expected) {
+  TEST_ASSERT_EQUAL_UINT(expected.size(), mock.sentBytes.size());
+  TEST_ASSERT_EQUAL_UINT8_ARRAY(expected.data(), mock.sentBytes.data(), expected.size());
+}
+
 void assertAck(uint8_t seq, uint8_t ok, uint8_t code) {
   TEST_ASSERT_EQUAL_UINT(6, mock.sentBytes.size());
   TEST_ASSERT_EQUAL_UINT8(STX, mock.sentBytes[0]);
@@ -107,6 +124,11 @@ void backend_send_bytes(const uint8_t* data, size_t len) {
   mock.sentBytes.insert(mock.sentBytes.end(), data, data + len);
 }
 void backend_send_text(const char* text) { mock.sentText += text; }
+void backend_poll_input() {
+  if (++mock.polls == mock.lateInputPoll) {
+    packetParser_feed(mock.lateInput.data(), mock.lateInput.size());
+  }
+}
 void backend_read_health(BackendHealth* out) { *out = mock.health; }
 void backend_key_write_char(char c) { mock.typedChars.push_back(c); }
 void backend_key_write(KeyCode key) { mock.keysWritten.push_back(key); }
@@ -422,6 +444,81 @@ void test_status_reports_health() {
       mock.sentText.c_str());
 }
 
+void test_stop_interrupts_delay_and_releases_keys() {
+  sendLater(buildFrame(VERSION, 0, "stop"), 20);
+  feedFrame(buildFrame(VERSION, 60, "hold shift && delay 30000 && type \"no\""));
+  assertAcks({STX, VERSION, 60, 0, 1, ETX, STX, VERSION, 0, 1, 0, ETX});
+  TEST_ASSERT_LESS_THAN_UINT32(500, mock.totalDelayMs);
+  TEST_ASSERT_EQUAL_STRING("", mock.typedChars.c_str());
+  TEST_ASSERT_GREATER_THAN_INT(0, mock.releaseAllCount);
+
+  // The next command runs normally
+  mock.sentBytes.clear();
+  feedFrame(buildFrame(VERSION, 61, "type \"ok\""));
+  assertAck(61, 1, 0);
+  TEST_ASSERT_EQUAL_STRING("ok", mock.typedChars.c_str());
+}
+
+void test_stop_interrupts_typing_macro_and_script() {
+  sendLater(buildFrame(VERSION, 0, "stop"), 5);
+  feedFrame(buildFrame(VERSION, 62, "type \"abcdefghij\""));
+  assertAcks({STX, VERSION, 62, 0, 1, ETX, STX, VERSION, 0, 1, 0, ETX});
+  TEST_ASSERT_LESS_THAN_UINT(10, mock.typedChars.size());
+
+  mock.reset();
+  mock.macros[1] = "delay 20000 && enter";
+  sendLater(buildFrame(VERSION, 0, "stop"), 5);
+  feedFrame(buildFrame(VERSION, 63, "macro run m1"));
+  assertAcks({STX, VERSION, 63, 0, 1, ETX, STX, VERSION, 0, 1, 0, ETX});
+  TEST_ASSERT_EQUAL_UINT(0, mock.keysWritten.size());
+
+  mock.reset();
+  mock.scripts["s"] = "DEFAULT_DELAY 20000\nENTER\nTAB";
+  sendLater(buildFrame(VERSION, 0, "stop"), 8);
+  feedFrame(buildFrame(VERSION, 64, "script run s"));
+  assertAcks({STX, VERSION, 64, 0, 1, ETX, STX, VERSION, 0, 1, 0, ETX});
+  TEST_ASSERT_EQUAL_UINT(1, mock.keysWritten.size());
+  TEST_ASSERT_LESS_THAN_UINT32(500, mock.totalDelayMs);
+}
+
+void test_stop_drops_queued_commands_only() {
+  // Commands queued ahead of stop are refused, and the one behind it runs
+  std::vector<uint8_t> all;
+  const char* cmds[] = {"delay 30000", "type \"no\"", "stop", " STOP ", "type \"yes\""};
+  for (uint8_t i = 0; i < 5; ++i) {
+    std::vector<uint8_t> f = buildFrame(VERSION, i, cmds[i]);
+    all.insert(all.end(), f.begin(), f.end());
+  }
+  feedFrame(all);
+  assertAcks({STX, VERSION, 0, 0, 1, ETX, STX, VERSION, 1, 0, 1, ETX, STX, VERSION, 2, 1, 0, ETX,
+              STX, VERSION, 3, 1, 0, ETX, STX, VERSION, 4, 1, 0, ETX});
+  TEST_ASSERT_EQUAL_STRING("yes", mock.typedChars.c_str());
+  TEST_ASSERT_EQUAL_UINT32(0, mock.totalDelayMs);
+}
+
+void test_only_a_valid_stop_frame_interrupts() {
+  // The word inside another command, a bad checksum, and a partial frame are ignored
+  const std::vector<std::vector<uint8_t>> frames = {
+      buildFrame(VERSION, 9, "type \"stop\""),
+      buildFrame(VERSION, 9, "stop", true),
+      {STX, VERSION, 9, 0, 4, 's', 't'},
+  };
+  for (const auto& frame : frames) {
+    setUp();
+    sendLater(frame, 3);
+    feedFrame(buildFrame(VERSION, 65, "delay 100"));
+    TEST_ASSERT_EQUAL_UINT32(100, mock.totalDelayMs);
+    TEST_ASSERT_EQUAL_UINT8(1, mock.sentBytes[3]);
+  }
+
+  // From the web UI, which does not use the parser queue
+  setUp();
+  command_stop();
+  TEST_ASSERT_EQUAL_INT(1, mock.releaseAllCount);
+  feedFrame(buildFrame(VERSION, 66, "enter"));
+  assertAck(66, 1, 0);
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_valid_type_frame_and_escapes);
@@ -437,5 +534,9 @@ int main() {
   RUN_TEST(test_ble_passkey_and_turkish_q_layout);
   RUN_TEST(test_v2_scripts_ducky_wifi_and_ota);
   RUN_TEST(test_status_reports_health);
+  RUN_TEST(test_stop_interrupts_delay_and_releases_keys);
+  RUN_TEST(test_stop_interrupts_typing_macro_and_script);
+  RUN_TEST(test_stop_drops_queued_commands_only);
+  RUN_TEST(test_only_a_valid_stop_frame_interrupts);
   return UNITY_END();
 }

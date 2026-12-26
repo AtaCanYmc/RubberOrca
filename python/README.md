@@ -49,7 +49,7 @@ rubberorca --port /dev/cu.usbmodem1101 send 'type "ok" && enter'
 
 ## MCP Server
 
-`rubberorca-mcp` exposes RubberOrca tools over stdio JSON-RPC 2.0 without extra dependencies (`scan_devices`, `device_status`, `type_text`, `press_key`, `media_control`, `mouse_action`, `jiggler`, `macro_define`, `macro_run`, `send_command`).
+`rubberorca-mcp` exposes RubberOrca tools over stdio JSON-RPC 2.0 without extra dependencies (`scan_devices`, `device_status`, `stop`, `type_text`, `press_key`, `media_control`, `mouse_action`, `jiggler`, `macro_define`, `macro_run`, `send_command`).
 
 Example MCP client configuration (`mcp_config.json`):
 

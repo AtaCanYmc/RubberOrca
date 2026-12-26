@@ -50,6 +50,9 @@ enum class MouseBtn : uint8_t {
 void backend_send_bytes(const uint8_t* data, size_t len);
 void backend_send_text(const char* text);
 
+// Moves waiting BLE, USB, and WebSocket input into the parser queue without running it
+void backend_poll_input();
+
 // Device health for the `status` command
 struct BackendHealth {
   uint32_t uptimeS;

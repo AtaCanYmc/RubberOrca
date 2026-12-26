@@ -69,6 +69,7 @@ class TestCli(unittest.TestCase):
             (["ble-passkey", "off"], "ble passkey off"),
             (["layout", "tr_q"], "layout tr_q"),
             (["status"], "status"),
+            (["stop"], "stop"),
         ]
         for argv, expected in cases:
             args = parser.parse_args(argv)

@@ -17,6 +17,11 @@ inline uint16_t ringFree() {
   return ringTail - ringHead - 1;
 }
 
+// Reads a queued byte without consuming it
+inline uint8_t ringPeek(uint16_t offset) {
+  return ringBuf[(ringTail + offset) % RING_BUF_SIZE];
+}
+
 inline void ringWrite(uint8_t b) {
   ringBuf[ringHead] = b;
   ringHead = (ringHead + 1) % RING_BUF_SIZE;
@@ -118,6 +123,36 @@ size_t packetParser_feed(const uint8_t* data, size_t len) {
     ringWrite(data[written++]);
   }
   return written;
+}
+
+size_t packetParser_free() {
+  return ringFree();
+}
+
+bool packetParser_stopQueued() {
+  const uint16_t queued = RING_BUF_SIZE - 1 - ringFree();
+  uint16_t i = 0;
+  while (i + 5 <= queued) {
+    // Skip bytes between frames, and resync after a header the parser would reject
+    if (ringPeek(i) != STX || ringPeek(i + 1) != VERSION) { i++; continue; }
+    uint16_t len = (static_cast<uint16_t>(ringPeek(i + 3)) << 8) | ringPeek(i + 4);
+    if (len > PAYLOAD_MAX) { i++; continue; }
+    if (i + 5 + len + 1 > queued) return false;  // Frame still arriving
+
+    char text[16];
+    if (len > 0 && len < sizeof(text)) {
+      uint8_t computed = 0;
+      for (uint16_t k = 0; k < len; ++k) {
+        uint8_t b = ringPeek(i + 5 + k);
+        text[k] = static_cast<char>(b);
+        computed ^= b;
+      }
+      text[len] = '\0';
+      if (computed == ringPeek(i + 5 + len) && iequals(trim_inplace(text), "stop")) return true;
+    }
+    i += 5 + len + 1;
+  }
+  return false;
 }
 
 void packetParser_process() {

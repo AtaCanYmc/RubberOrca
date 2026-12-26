@@ -15,6 +15,7 @@
 namespace {
 
 constexpr uint8_t MAX_WS_CLIENTS = 4;
+constexpr uint8_t WS_QUEUE_LEN = 8;
 
 WebServer httpServer(80);
 WebSocketsServer wsServer(81);
@@ -28,6 +29,24 @@ String apPass = "";
 String authToken = "";
 bool wsAuthed[MAX_WS_CLIENTS] = {};
 bool otaUploadAuthorized = false;
+
+// Commands wait here so they run outside wsServer.loop(), which must not be re-entered
+struct WsCommand {
+  uint8_t client;
+  String text;
+};
+WsCommand wsQueue[WS_QUEUE_LEN];
+uint8_t wsQueueHead = 0;
+uint8_t wsQueueCount = 0;
+
+bool popWsCommand(WsCommand* out) {
+  if (wsQueueCount == 0) return false;
+  *out = wsQueue[wsQueueHead];
+  wsQueue[wsQueueHead].text = String();
+  wsQueueHead = (wsQueueHead + 1) % WS_QUEUE_LEN;
+  wsQueueCount--;
+  return true;
+}
 
 bool checkHttpAuth() {
   if (authToken.length() < 12) {
@@ -70,8 +89,22 @@ void handleWsEvent(uint8_t num, WStype_t type, uint8_t* payload, size_t length) 
       return;
     }
 
-    bool ok = execute_command(msg.c_str(), 0, false);
-    wsServer.sendTXT(num, ok ? "OK" : "ERR");
+    if (msg.equalsIgnoreCase("stop")) {
+      WsCommand dropped;
+      while (popWsCommand(&dropped)) wsServer.sendTXT(dropped.client, "ERR");
+      command_stop();
+      wsServer.sendTXT(num, "OK");
+      return;
+    }
+
+    if (wsQueueCount == WS_QUEUE_LEN) {
+      wsServer.sendTXT(num, "BUSY");
+      return;
+    }
+    WsCommand& slot = wsQueue[(wsQueueHead + wsQueueCount) % WS_QUEUE_LEN];
+    slot.client = num;
+    slot.text = msg;
+    wsQueueCount++;
   }
 }
 
@@ -190,10 +223,19 @@ bool wifiWorkstation_isActive() {
   return apActive;
 }
 
+void wifiWorkstation_receive() {
+  if (apActive) wsServer.loop();
+}
+
 void wifiWorkstation_poll() {
   if (!apActive) return;
   httpServer.handleClient();
-  wsServer.loop();
+  // Bounded, so steady WebSocket traffic cannot starve BLE and USB
+  WsCommand next;
+  for (uint8_t left = wsQueueCount; left > 0 && apActive && popWsCommand(&next); --left) {
+    bool ok = execute_command(next.text.c_str(), 0, false);
+    wsServer.sendTXT(next.client, ok ? "OK" : "ERR");
+  }
   if (otaPendingReboot && (int32_t)(millis() - otaRebootAtMs) >= 0) {
     ESP.restart();
   }

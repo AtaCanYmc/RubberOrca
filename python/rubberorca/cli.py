@@ -40,6 +40,8 @@ def build_command_from_args(args: argparse.Namespace) -> str:
             return f"macro run {args.slot}"
     if cmd == "status":
         return "status"
+    if cmd == "stop":
+        return "stop"
     if cmd == "ble-name":
         return f'ble name "{args.name}"'
     if cmd == "ble-passkey":
@@ -86,6 +88,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("scan", help="Scan for BLE 0xFFE0 devices and list serial ports")
 
+    sub.add_parser("stop", help="Stop the running command, macro, or script and release held keys")
     sub.add_parser("status", help="Show uptime, heap, storage, BLE signal, and layout")
 
     p_send = sub.add_parser("send", help="Send a raw command or &&/; chain")

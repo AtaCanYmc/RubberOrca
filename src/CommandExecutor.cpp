@@ -2,6 +2,7 @@
 #include "Backend.h"
 #include "DuckyRunner.h"
 #include "KeyLayout.h"
+#include "PacketParser.h"
 #include "Protocol.h"
 #include "Utils.h"
 #include <ctype.h>
@@ -17,6 +18,7 @@ constexpr int MAX_DELAY_MS = 30000;
 constexpr int MAX_PRESS_MS = 5000;
 constexpr int MAX_VIBRATE_MS = 5000;
 constexpr size_t MAX_BLE_NAME_LEN = 29;
+constexpr uint32_t STOP_POLL_MS = 10;
 
 int8_t clamp_i8(int v) {
   if (v < -127) return -127;
@@ -26,6 +28,8 @@ int8_t clamp_i8(int v) {
 
 bool jigglerActive = false;
 uint32_t lastJiggleMs = 0;
+bool commandRunning = false;
+bool stopRequested = false;
 
 void do_jiggle_pulse() {
   backend_mouse_move(20, 0);
@@ -42,6 +46,7 @@ void sendHelp() {
       "RubberOrca (ESP32-S3) - Available commands:\n"
       "  help, ?                      - show this help\n"
       "  status, info                 - show uptime, heap, storage, BLE signal, layout\n"
+      "  stop                         - stop the running command and release keys\n"
       "  ble name \"...\"               - set BLE name (persisted in NVS)\n"
       "  ble passkey <6-digit|off>    - set BLE bonding passkey (persisted in NVS)\n"
       "  layout <us|tr_q>             - set USB HID keyboard layout (persisted in NVS)\n"
@@ -89,10 +94,11 @@ void sendStatus() {
   backend_send_text(out);
 }
 
-void keyboard_type_text(const char* s) {
-  if (!s) return;
+bool keyboard_type_text(const char* s) {
+  if (!s) return true;
   bool trq = (backend_get_layout() == static_cast<uint8_t>(KeyboardLayout::TR_Q));
   while (*s) {
+    if (command_should_stop()) return false;
     uint32_t cp = 0;
     if (*s == '\\' && s[1] != '\0') {
       s++;
@@ -115,6 +121,7 @@ void keyboard_type_text(const char* s) {
       backend_key_write_char(static_cast<char>(cp));
     }
   }
+  return true;
 }
 
 bool parse_macro_slot(const char* name, uint8_t* outSlot) {
@@ -169,9 +176,9 @@ bool press_modifier_cmd(const char* args) {
   KeyCode mod;
   if (modifier_to_keycode(s, &mod)) {
     backend_key_press(mod);
-    backend_delay_ms(ms);
+    bool finished = command_wait(ms);
     backend_key_release(mod);
-    return true;
+    return finished;
   }
   if (strcmp(s, "right") == 0) { backend_key_write(KeyCode::RIGHT_ARROW); return true; }
   if (strcmp(s, "left") == 0)  { backend_key_write(KeyCode::LEFT_ARROW);  return true; }
@@ -179,24 +186,24 @@ bool press_modifier_cmd(const char* args) {
   if (strcmp(s, "gui l") == 0 || strcmp(s, "win l") == 0) {
     backend_key_press(KeyCode::LEFT_GUI);
     backend_key_press_char('l');
-    backend_delay_ms(ms);
+    bool finished = command_wait(ms);
     backend_key_release_all();
-    return true;
+    return finished;
   }
   if (strcmp(s, "gui d") == 0 || strcmp(s, "win d") == 0) {
     backend_key_press(KeyCode::LEFT_GUI);
     backend_key_press_char('d');
-    backend_delay_ms(ms);
+    bool finished = command_wait(ms);
     backend_key_release_all();
-    return true;
+    return finished;
   }
   if (strcmp(s, "ctrl shift esc") == 0) {
     backend_key_press(KeyCode::LEFT_CTRL);
     backend_key_press(KeyCode::LEFT_SHIFT);
     backend_key_press(KeyCode::ESC);
-    backend_delay_ms(ms);
+    bool finished = command_wait(ms);
     backend_key_release_all();
-    return true;
+    return finished;
   }
   return false;
 }
@@ -225,6 +232,11 @@ bool execute_single(char* s, uint8_t depth) {
 
   if (iequals(s, "status") || iequals(s, "info")) {
     sendStatus();
+    return true;
+  }
+
+  if (iequals(s, "stop")) {
+    command_stop();
     return true;
   }
 
@@ -294,15 +306,13 @@ bool execute_single(char* s, uint8_t depth) {
       }
     }
     outBuf[oi] = '\0';
-    keyboard_type_text(outBuf);
-    return true;
+    return keyboard_type_text(outBuf);
   }
 
   if (strncmp(s, "delay ", 6) == 0) {
     int d = parse_int(s + 6);
     if (d <= 0 || d > MAX_DELAY_MS) return false;
-    backend_delay_ms(static_cast<uint32_t>(d));
-    return true;
+    return command_wait(static_cast<uint32_t>(d));
   }
 
   if (strcmp(s, "enter") == 0)     { backend_key_write(KeyCode::RETURN);    return true; }
@@ -530,6 +540,8 @@ bool execute_chain(const char* payload, uint8_t depth) {
           char* trimmed = trim_inplace(segStart);
           if (*trimmed) {
             anyExecuted = true;
+            // `stop` itself must still run when another stop is queued behind it
+            if (!iequals(trimmed, "stop") && command_should_stop()) return false;
             if (!execute_single(trimmed, depth)) allOk = false;
           }
           if (c == '\0') break;
@@ -550,12 +562,43 @@ bool execute_chain(const char* payload, uint8_t depth) {
 void commandExecutor_init() {
   jigglerActive = false;
   lastJiggleMs = 0;
+  commandRunning = false;
+  stopRequested = false;
 }
 
 bool execute_command(const char* payload, uint8_t seq, bool ack) {
+  // Scripts call back into this function, so only the outermost call owns the stop state
+  const bool outermost = !commandRunning;
+  commandRunning = true;
   bool ok = execute_chain(payload, 0);
+  if (outermost) {
+    if (stopRequested) backend_key_release_all();
+    commandRunning = false;
+    stopRequested = false;
+  }
   if (ack) sendAck(seq, ok, ok ? 0 : 1);
   return ok;
+}
+
+void command_stop() {
+  if (commandRunning) stopRequested = true;
+  backend_key_release_all();
+}
+
+bool command_should_stop() {
+  backend_poll_input();
+  return stopRequested || packetParser_stopQueued();
+}
+
+bool command_wait(uint32_t ms) {
+  const uint32_t start = backend_millis();
+  while (true) {
+    if (command_should_stop()) return false;
+    uint32_t elapsed = backend_millis() - start;
+    if (elapsed >= ms) return true;
+    uint32_t left = ms - elapsed;
+    backend_delay_ms(left < STOP_POLL_MS ? left : STOP_POLL_MS);
+  }
 }
 
 void jiggler_set(bool active) {

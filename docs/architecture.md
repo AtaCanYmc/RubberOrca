@@ -12,7 +12,8 @@ RubberOrca puts the work of RubberOtter's `ATmega32U4` and `HM-10` on one ESP32-
 
 - **Core 0 (NimBLE Host Task):** Executes `CharCallbacks::onWrite` and `ServerCallbacks::onConnect` / `onDisconnect` in `src/BleTransport.cpp`. Incoming bytes are copied into a 2048-byte circular buffer protected by a FreeRTOS `portMUX_TYPE` spinlock.
 - **Core 1 (Arduino `loopTask`):** Drains `bleTransport_read()` and USB CDC `Serial`, feeds `PacketParser`, runs `CommandExecutor`, and ticks `jiggler_poll()`.
-- **Stack Safety:** `CommandExecutor` places the 1025-byte `type` scratch buffer and 1024-byte `macro define` buffer in static storage and caps nested `macro run` recursion at depth 2 to stay well inside the 8 KB `loopTask` stack.
+- **Stack Safety:** `CommandExecutor` places the 1025-byte `type` scratch buffer and 1024-byte `macro define` buffer in static storage and caps nested `macro run` recursion at depth 2 to stay inside the `loopTask` stack, which `src/main.cpp` raises from 8 KB to 16 KB.
+- **Stopping:** Commands block `loopTask`. While one runs, `command_should_stop()` calls `backend_poll_input()` to move new input into the parser queue, then looks for a `stop` frame there. Nothing else in the queue runs until the current command returns.
 
 ## Hardware Abstraction Layer
 
@@ -43,4 +44,4 @@ These values are stored without application-level encryption. Anyone with physic
 
 ## Wi-Fi Workstation
 
-On the N16R8, `src/WifiWorkstation.cpp` runs an HTTP server on port 80 and a WebSocket server on port 81 from the same `loopTask`. Wi-Fi stays off until `wifi on` or `wifi ap` runs. Long command chains block this loop, so the web UI does not respond until they finish. See the [Wi-Fi workstation guide](wifi-workstation.md).
+On the N16R8, `src/WifiWorkstation.cpp` runs an HTTP server on port 80 and a WebSocket server on port 81 from the same `loopTask`. Wi-Fi stays off until `wifi on` or `wifi ap` runs. A long command blocks HTTP requests until it finishes. WebSocket messages are still read, so `stop` works, and other commands wait in an eight-entry queue. See the [Wi-Fi workstation guide](wifi-workstation.md).

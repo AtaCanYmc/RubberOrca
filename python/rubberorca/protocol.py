@@ -10,6 +10,9 @@ PAYLOAD_MAX = 1024
 ACK_LEN = 6
 BLE_CHUNK_SIZE = 20
 
+# Reserved so the ACK of `stop` differs from the ACK of the command it interrupts
+STOP_SEQ = 0
+
 SERVICE_UUID = "0000ffe0-0000-1000-8000-00805f9b34fb"
 CHAR_UUID = "0000ffe1-0000-1000-8000-00805f9b34fb"
 
@@ -59,20 +62,34 @@ def parse_ack(raw: bytes | bytearray) -> Ack:
     return Ack(seq=raw[2], ok=bool(raw[3]), code=raw[4])
 
 
-def ack_received(raw: bytes | bytearray) -> bool:
+def _find_ack(raw: bytes | bytearray, seq: Optional[int]) -> Optional[tuple[int, int]]:
+    """Return `(text_start, ack_start)` of the first whole ACK for `seq`, skipping others."""
+    text_start = 0
+    while True:
+        start = raw.find(STX, text_start)
+        if start < 0 or len(raw) < start + ACK_LEN:
+            return None
+        if seq is None or raw[start + 2] == seq:
+            return text_start, start
+        text_start = start + ACK_LEN
+
+
+def ack_received(raw: bytes | bytearray, seq: Optional[int] = None) -> bool:
     """Report whether a device response contains its whole ACK."""
-    start = raw.find(STX)
-    return start >= 0 and len(raw) >= start + ACK_LEN
+    return _find_ack(raw, seq) is not None
 
 
-def parse_response(raw: bytes | bytearray) -> Optional[Ack]:
+def parse_response(raw: bytes | bytearray, seq: Optional[int] = None) -> Optional[Ack]:
     """Parse a device response, or return None until its ACK has fully arrived.
 
     Commands such as `help` and `script list` send plain text before the ACK.
     That text never contains STX, so the first STX marks the start of the ACK.
+    With `seq`, ACKs for other commands are skipped, such as the late error ACK
+    of a command that `stop` interrupted.
     """
-    if not ack_received(raw):
+    found = _find_ack(raw, seq)
+    if found is None:
         return None
-    start = raw.find(STX)
+    text_start, start = found
     ack = parse_ack(raw[start : start + ACK_LEN])
-    return replace(ack, text=raw[:start].decode("utf-8", errors="replace"))
+    return replace(ack, text=raw[text_start:start].decode("utf-8", errors="replace"))

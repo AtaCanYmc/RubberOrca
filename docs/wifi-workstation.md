@@ -43,6 +43,10 @@ curl -H "X-Orca-Token: $ORCA_TOKEN" -H "Content-Type: text/plain" \
 
 Connect to `ws://192.168.4.1:81`. The board sends `AUTH_REQUIRED`. Reply with `auth <token>` and wait for `AUTH_OK`. After that, each text message is run as a command and answered with `OK` or `ERR`. Up to four clients can use it at once.
 
+Send `stop`, or select **STOP** on the page, to end the running command. This also cancels waiting WebSocket commands, which are answered with `ERR`. Up to eight commands can wait while another runs. After that, the board answers `BUSY` and ignores the command.
+
+`stop` over `POST /api/cmd` cannot interrupt anything, because HTTP requests wait for the running command.
+
 ## Update the firmware
 
 Build the application image and upload it. Use `firmware.bin`, not the merged `factory` image from the releases page.

@@ -59,4 +59,6 @@ Names may contain letters, digits, `_`, and `-`, up to 32 characters, with an op
 
 Keywords are not case-sensitive. Lines are limited to 255 bytes. A script stops at the first line that fails and returns error code `1`.
 
+To end a macro or script early, run `rubberorca stop`. It also releases any held keys.
+
 `REPEAT` and other DuckyScript control flow are not supported yet. See the [roadmap](../ROADMAP.md).

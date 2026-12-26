@@ -84,6 +84,15 @@ rubberorca script run demo.orca
 rubberorca script del demo.orca
 ```
 
+Stop check, over BLE and again with `--port`:
+
+```bash
+rubberorca send 'hold shift && delay 30000 && type "must not appear"'
+rubberorca stop
+```
+
+The first command times out after 3 seconds while the board keeps waiting. `stop` must return `ACK seq=0 OK`, nothing is typed, and Shift is released.
+
 Security check: `rubberorca send 'script save ../evil.orca { enter }'` must return `ERR(code=1)`.
 
 ## Stage 6: v2.0 Wi-Fi SoftAP, OtterDeck, and A/B OTA (N16R8 Only)
@@ -99,4 +108,5 @@ rubberorca wifi ap "RubberOrca-Lab" "OrcaPass2026"
 3. Join `RubberOrca-Lab`, open `http://192.168.4.1`, enter `MyStrongOtaToken1`, and click **CONNECT**.
 4. Verify WebSocket `AUTH_OK`, live command execution, relative mouse drag pad, and LittleFS script save/run.
 5. Verify OTA auth rejects an invalid token (`401`) and accepts `.pio/build/esp32s3_n16r8/firmware.bin` with the valid token (`200 OTA_OK_REBOOTING`), rebooting cleanly into the new slot.
-6. Disable Wi-Fi when done: `rubberorca wifi off`.
+6. Run `delay 30000` from the page, then select **STOP**. The log must show `OK` for the stop and `ERR` for the delay within a second.
+7. Disable Wi-Fi when done: `rubberorca wifi off`.

@@ -87,6 +87,17 @@ Commands are separated by `&&` or `;`. Separators inside quotes and `{ ... }` bo
 
 Both separators behave the same way: every command runs in order, even after an earlier one fails. The board sends one ACK when the chain finishes, with `code 1` if any command failed.
 
+## Stopping a Command
+
+Send `stop` as its own frame to end the running command, macro, or script. The board checks for it before each command and script line, before each typed character, and about every 10 ms during `delay`, `press`, and `vibrate`.
+
+- The interrupted command returns `code 1`. Then `stop` returns `code 0`, so use a different `SEQ` to tell the two ACKs apart. The Python client always sends `stop` with `SEQ` 0.
+- Commands queued before `stop` on BLE and USB also return `code 1` without running. Single-byte fallback commands are not cancelled.
+- All held keys are released. The jiggler keeps its state.
+- With nothing running, `stop` only releases held keys.
+
+The parser queue holds 2047 bytes. If it is already full of other commands, the board cannot see a `stop` behind them until it has worked through some of them.
+
 ## Text Responses
 
 `help`, `status`, and `script list` send plain text over BLE notify and USB CDC before their ACK frame. A client that sends these commands must read past the text to find the ACK. The text never contains `STX`, so the first `0x02` byte starts the ACK.

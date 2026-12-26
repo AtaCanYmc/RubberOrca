@@ -36,7 +36,7 @@ button{cursor:pointer;min-height:40px} button.pri{background:var(--ac);color:#09
 <div class="grid">
   <section class="card">
     <h2>01 // LIVE HID &amp; WEBSOCKET</h2>
-    <div class="row"><input id="cmd" placeholder='type "hello" && enter'><button class="pri" style="flex:0" onclick="sendCmd()">RUN</button></div>
+    <div class="row"><input id="cmd" placeholder='type "hello" && enter'><button class="pri" style="flex:0" onclick="sendCmd()">RUN</button><button style="flex:0" onclick="stopCmd()">STOP</button></div>
     <div class="row">
       <button onclick="wsSend('media play_pause')">PLAY/PAUSE</button>
       <button onclick="wsSend('media volume_up')">VOL+</button>
@@ -76,6 +76,7 @@ function connectWs(){
   ws.onclose=()=>log('[WS] closed');
 }
 function wsSend(c){if(ws&&ws.readyState===1) ws.send(c); else fetch('/api/cmd',{method:'POST',headers:hdr(),body:c}).then(r=>r.text()).then(t=>log('[HTTP] '+t))}
+function stopCmd(){if(ws&&ws.readyState===1) ws.send('stop'); else log('[WS] click CONNECT first, STOP needs the WebSocket')}
 function sendCmd(){const i=document.getElementById('cmd');if(i.value.trim()){wsSend(i.value.trim());i.value=''}}
 const pad=document.getElementById('pad');
 pad.onpointerdown=e=>{lx=e.clientX;ly=e.clientY;pad.setPointerCapture(e.pointerId)};

@@ -37,6 +37,7 @@ orca.jiggler("toggle")
 | `raw_byte(value)` | `0x10`..`0x8F` | Sends single-byte fallback without ACK. |
 | `type(text)` | String | Escapes quotes/newlines/tabs and sends `type "..."`. |
 | `status()` | None | Returns an `Ack` with device health in `text`. See [the keys](protocol.md#text-responses). |
+| `stop()` | None | Stops the running command, macro, or script and releases held keys. |
 | `delay(ms)` | `1`..`30000` | Pauses execution on device. |
 | `key(name)` | `enter\|tab\|backspace` | Sends single keystroke. |
 | `press(mod, ms=None)` | Modifier/combo, optional ms | Sends modifier or shortcut combo (`1`..`5000` ms). |
@@ -68,7 +69,7 @@ orca.jiggler("toggle")
 | `--address <ADDR>` | None | Pin a specific BLE MAC address or macOS CoreBluetooth UUID. |
 | `--baud <RATE>` | `115200` | Serial baud rate when `--port` is set. |
 | `--timeout <SEC>` | `3.0` | Discovery, connect, and ACK timeout in seconds. |
-| `--seq <0..255>` | `1` | Packet sequence number echoed in the 6-byte ACK. |
+| `--seq <0..255>` | `1` | Packet sequence number echoed in the 6-byte ACK. `stop` always uses `0`. |
 
 ### Subcommands
 
@@ -76,6 +77,7 @@ orca.jiggler("toggle")
 | :--- | :--- | :--- |
 | `scan` | None | Lists BLE `0xFFE0` peripherals and local serial ports. |
 | `status` | None | Prints uptime, free memory, script storage, BLE signal, and layout. |
+| `stop` | None | Stops the running command, macro, or script and releases held keys. |
 | `send` | `<payload>` | Sends raw command or `&&` / `;` chain verbatim. |
 | `type` | `<text>` | Escapes `"`, `\`, `\n`, `\t` and sends `type "..."`. |
 | `key` | `enter\|tab\|backspace` | Sends single keystroke command. |
@@ -127,6 +129,7 @@ These tools send real input to the target computer. Keep approval prompts on in 
 | :--- | :--- | :--- |
 | `scan_devices` | None | `timeout` (`0.5`..`15.0`) |
 | `device_status` | None | `port`, `address` |
+| `stop` | None | `port`, `address` |
 | `type_text` | `text` | `port`, `address` |
 | `press_key` | `key` | `ms` (`1`..`5000`), `port`, `address` |
 | `media_control` | `action` | `port`, `address` |
