@@ -1,4 +1,4 @@
-[Back to Documentation](README.md) | [Back to Root README](../README.md)
+[Back to Documentation](README.md)
 
 # Hardware Verification Checklist
 

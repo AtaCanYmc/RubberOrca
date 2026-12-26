@@ -1,4 +1,4 @@
-[Back to Documentation](README.md) | [Back to Root README](../README.md)
+[Back to Documentation](README.md)
 
 # CLI and MCP Reference
 
@@ -49,6 +49,13 @@ orca.jiggler("toggle")
 | `set_ble_name(name)` | 1..29 printable ASCII | Persists BLE advertising name in NVS. |
 | `set_ble_passkey(passkey)` | `100000`..`999999` or `"off"` | Configures BLE bonding passkey in NVS. |
 | `set_layout(layout)` | `"us"` or `"tr_q"` | Persists active keyboard layout in NVS. |
+| `script_save(name, body, append=False)` | Strings, optional bool | Creates, replaces, or extends a LittleFS script. |
+| `script_run(name)` | String | Runs a stored script. |
+| `script_delete(name)` | String | Deletes a stored script. |
+| `script_list()` | None | Returns an `Ack` with the list in `text`. Needs a version after 0.1.4. |
+| `wifi_on()`, `wifi_off()` | None | Starts or stops the SoftAP. N16R8 only. |
+| `wifi_ap(ssid, password)` | Strings | Saves WPA2 credentials and starts the SoftAP. N16R8 only. |
+| `set_ota_token(token)` | 12..64 chars or `"off"` | Sets or clears the web API and OTA token. N16R8 only. |
 
 ## CLI (`rubberorca`)
 
@@ -81,6 +88,13 @@ orca.jiggler("toggle")
 | `ble-name` | `<name>` | Persists printable ASCII BLE name (`1`..`29` chars) in NVS. |
 | `ble-passkey` | `<6-digit\|off>` | Persists 6-digit BLE bonding passkey (`100000`..`999999`) or disables bonding (`off`). |
 | `layout` | `us\|tr_q` | Switches active USB HID keyboard layout and persists in NVS. |
+| `script save` | `<name> <body>` | Creates or replaces a LittleFS script. |
+| `script append` | `<name> <body>` | Adds a line to a LittleFS script. |
+| `script run`, `script del` | `<name>` | Runs or deletes a stored script. |
+| `script list` | None | Prints stored scripts and their sizes. Needs a version after 0.1.4. |
+| `wifi on`, `wifi off` | None | Starts or stops the SoftAP. N16R8 only. |
+| `wifi ap` | `<ssid> <password>` | Saves WPA2 credentials and starts the SoftAP. N16R8 only. |
+| `ota-token` | `<token\|off>` | Sets or clears the web API and OTA token. N16R8 only. |
 | `raw-byte` | `<hex_or_dec>` | Sends single-byte fallback (`0x10`..`0x8F`) without ACK. |
 
 ### Exit Codes
@@ -104,6 +118,8 @@ orca.jiggler("toggle")
 - `tools/call`
 
 ### Exposed MCP Tools
+
+These tools send real input to the target computer. Keep approval prompts on in your MCP client, especially for `type_text`, `macro_run`, and `send_command`.
 
 | Tool | Required Arguments | Optional Arguments |
 | :--- | :--- | :--- |

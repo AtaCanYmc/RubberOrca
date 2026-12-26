@@ -1,160 +1,163 @@
 <div align="center">
-  <img src="assets/logo.png" alt="RubberOrca Logo" width="180" />
-</div>
+
+<img src="assets/banner.png" alt="RubberOrca: a keyboard your code can type on" width="100%" />
 
 # RubberOrca
+
+Turn a small ESP32-S3 board into a wired USB keyboard, mouse, and media remote that you control over Bluetooth LE or serial.
 
 [![CI](https://github.com/AtaCanYmc/RubberOrca/actions/workflows/ci.yml/badge.svg)](https://github.com/AtaCanYmc/RubberOrca/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/AtaCanYmc/RubberOrca?include_prereleases&sort=semver)](https://github.com/AtaCanYmc/RubberOrca/releases)
 [![PyPI](https://img.shields.io/pypi/v/rubberorca.svg)](https://pypi.org/project/rubberorca/)
-[![Homebrew](https://img.shields.io/badge/Homebrew-AtaCanYmc%2Ftap%2Frubberorca-FBB040.svg)](https://github.com/AtaCanYmc/homebrew-tap)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
-[![MCU](https://img.shields.io/badge/MCU-ESP32--S3-E7352C.svg)](docs/hardware.md)
-[![PlatformIO](https://img.shields.io/badge/PlatformIO-55.03.311-FF7F00.svg)](platformio.ini)
-[![Transport](https://img.shields.io/badge/Transport-BLE_5.0_%2B_USB_HID-0082FC.svg)](docs/protocol.md)
 
-Single-chip ESP32-S3 firmware that exposes a wired USB HID keyboard, mouse, and consumer control interface to a target host while accepting wireless commands over BLE 5.0 GATT.
+[Flash from your browser](https://atacanymc.github.io/RubberOrca/#flash) | [Documentation](docs/README.md) | [Control PWA](https://atacanymc.github.io/RubberDeck/) | [Releases](https://github.com/AtaCanYmc/RubberOrca/releases)
 
-## Table of Contents
+</div>
 
-- [Architecture](#architecture)
-- [Quick Start](#quick-start)
-- [Supported Hardware](#supported-hardware)
-- [Protocol and Commands](#protocol-and-commands)
-- [Repository Structure](#repository-structure)
-- [Technical FAQ](#technical-faq)
-- [Contributing and Security](#contributing-and-security)
-- [License](#license)
+The target computer sees an ordinary wired USB device, so it needs no driver, Bluetooth pairing, or installed agent. Your phone, script, or AI client sends commands to the board, and the board types them.
 
-## Architecture
+- **USB HID and serial on one cable.** Keyboard, mouse, consumer control, and USB CDC share the native USB port.
+- **Several ways to drive it.** Use the CLI, Python SDK, MCP server, a browser, or any [RubberOtter](https://github.com/AtaCanYmc/RubberOtter) v1 client.
+- **Automation stored on the board.** Keep 16 macros in NVS and longer DuckyScript files in LittleFS.
+- **US and Turkish Q layouts.** UTF-8 text is mapped to the right key presses.
+- **Optional Wi-Fi workstation.** The N16R8 board can serve a control UI and accept authenticated OTA updates.
 
-RubberOrca replaces the dual-chip `ATmega32U4` and `HM-10` UART bridge from [RubberOtter](https://github.com/AtaCanYmc/RubberOtter) with a single ESP32-S3 SoC. The target host enumerates a standard wired USB composite device without host-side Bluetooth pairing. Existing clients, including the unified **[RubberDeck Control PWA](https://atacanymc.github.io/RubberDeck/)** ([source](https://github.com/AtaCanYmc/RubberDeck)), Capacitor mobile apps, Python SDK, CLI, and MCP server, connect over BLE GATT `0xFFE0` / `0xFFE1` and USB CDC Serial without modification.
+## Quick start
 
-![RubberOrca Overview Architecture](docs/diagrams/overview-architecture.svg)
+You need an [ESP32-S3 Super Mini or N16R8 DevKitC](docs/hardware.md) and a USB-C data cable.
 
-## Quick Start
+**1. Flash the firmware.** Open the [web flasher](https://atacanymc.github.io/RubberOrca/#flash) in desktop Chrome, Edge, or Opera and follow the steps. On the N16R8, use the port marked `USB`, not `UART`.
 
-Requires [PlatformIO Core](https://platformio.org/install/cli) (`pio`).
+**2. Install the command-line tool.**
 
 ```bash
-# 1. Run host-side protocol and command unit tests
-pio test -e native
-
-# 2. Build firmware for ESP32-S3 Super Mini or N16R8
-pio run -e esp32s3_supermini
-pio run -e esp32s3_n16r8
-
-# 3. Flash the connected board
-pio run -e esp32s3_supermini -t upload
+pip install rubberorca
+# or: brew install AtaCanYmc/tap/rubberorca
 ```
 
-Plug the board's native USB-C OTG port into the target computer. Connect from any RubberOtter client over BLE Service `0000ffe0-0000-1000-8000-00805f9b34fb` and Characteristic `0000ffe1-0000-1000-8000-00805f9b34fb`.
+**3. Find the board and type something.** Focus a text editor on the target computer first.
 
-## Supported Hardware
-
-| PlatformIO Env | Board Definition | Hardware Target | Flash / PSRAM | Partition Table |
-| :--- | :--- | :--- | :--- | :--- |
-| `esp32s3_supermini` | `lolin_s3_mini` | ESP32-S3 Super Mini | 4 MB / 2 MB QSPI | `huge_app.csv` |
-| `esp32s3_n16r8` | `esp32-s3-devkitc1-n16r8` | ESP32-S3 N16R8 DevKitC | 16 MB / 8 MB OPI | `default_16MB.csv` |
-| `native` | Host toolchain | Local unit test runner | N/A | N/A |
-
-Both ESP32-S3 environments build with `-DARDUINO_USB_MODE=0` and `-DARDUINO_USB_CDC_ON_BOOT=1` so TinyUSB HID and USB CDC Serial share the native USB OTG peripheral. On the ESP32-S3 N16R8 DevKitC, connect the **`USB` (OTG)** port to the target host rather than the `UART` bridge port.
-
-## Protocol and Commands
-
-Framed packets use the RubberOtter v1 wire format:
-
-```text
-[STX: 0x02] [VER: 0x01] [SEQ: 1B] [LEN_HI: 1B] [LEN_LO: 1B] [PAYLOAD: N B] [XOR: 1B] [ETX: 0x03]
+```bash
+rubberorca scan
+rubberorca type "hello from RubberOrca"
 ```
 
-The device replies with a 6-byte ACK frame `[0x02, 0x01, SEQ, OK, CODE, 0x03]` over BLE notify and USB CDC. Error codes are `1` for invalid version or command, `2` for payload exceeding 1024 bytes, and `3` for XOR checksum mismatch. Single-byte fallback commands (`0x11` to `0x85`) execute directly when the parser is idle.
+A successful command prints `ACK seq=1 OK`. If it does not, see [troubleshooting](docs/troubleshooting.md).
+
+## Control it your way
+
+**Python**
+
+```python
+from rubberorca import RubberOrca
+
+orca = RubberOrca()  # finds the board over BLE; pass port="/dev/..." for serial
+orca.type("git status")
+orca.key("enter")
+```
+
+**MCP client**
+
+```json
+{
+  "mcpServers": {
+    "rubberorca": {
+      "command": "uvx",
+      "args": ["--from", "rubberorca", "rubberorca-mcp"]
+    }
+  }
+}
+```
+
+An MCP client connected this way can type on the target computer. Review its tool calls before approving them.
+
+**Browser or phone:** open the [RubberDeck Control PWA](https://atacanymc.github.io/RubberDeck/) ([source](https://github.com/AtaCanYmc/RubberDeck)).
+
+See the [CLI, SDK, and MCP reference](docs/cli-and-mcp.md) and [examples](docs/examples.md) for more.
+
+## How it works
+
+![Commands enter over BLE or USB CDC, pass through the parser and executor, and leave as USB HID reports](docs/diagrams/overview-architecture.svg)
+
+BLE writes and serial bytes feed the same packet parser. The command executor runs each command and sends key, pointer, or media reports through TinyUSB. RubberOrca replaces the separate `ATmega32U4` and `HM-10` chips used by RubberOtter with one ESP32-S3, while keeping its wire protocol. Read [architecture](docs/architecture.md) for the threading and storage model.
+
+## Commands
+
+Send these through `rubberorca send`, the SDK's `send()`, or a [framed packet](docs/protocol.md).
 
 | Command | Arguments | Behavior |
 | :--- | :--- | :--- |
-| `type` | `"text"` | Types ASCII text over USB HID. Supports `\n`, `\t`, `\"`, and `\\` escapes. |
-| `delay` | `<ms>` | Pauses execution for `<ms>` milliseconds. |
-| `enter`, `tab`, `backspace` | None | Sends the corresponding single HID keystroke. |
-| `press` | `<mod> [ms]` | Presses `shift`, `ctrl`, `alt`, `gui`, `win`, `right`, `left`, `f5`, `gui l`, `gui d`, or `ctrl shift esc`. |
-| `hold` / `release` | `<mod>` | Holds or releases `shift`, `ctrl`, `alt`, `gui`, or `win`. |
-| `media` | `<action>` | Sends Consumer Control usage: `play_pause`, `volume_up`, `volume_down`, `next`, `prev`, or `mute`. |
-| `mouse move` | `<dx> <dy>` | Moves the relative USB HID pointer by signed 8-bit deltas. |
-| `mouse click` | `left\|right\|middle` | Clicks the specified mouse button. |
-| `mouse scroll` | `<amount>` | Scrolls the vertical wheel by a signed 8-bit delta. |
-| `jiggler` | `on\|off\|toggle` | Toggles a 20 px square return-to-origin mouse pulse every 5000 ms. |
-| `macro define` | `m0..m15 { body }` | Persists a command chain in ESP32 NVS under namespace `orca`. |
-| `macro run` | `m0..m15` | Executes a stored NVS macro with recursion depth capped at 2. |
-| `ble name` | `"name"` | Updates BLE advertising name and persists it in NVS across reboots. |
-| `ble passkey` | `<6-digit\|off>` | Configures optional static BLE bonding passkey (`100000`..`999999`) or `off` in NVS. |
-| `layout` | `us\|tr_q` | Switches USB HID keyboard layout (US or UTF-8 Turkish Q) and persists it in NVS. |
-| `vibrate` | `<ms>` | Pulses `VIB_PIN` if defined at compile time. No-op otherwise. |
-| `help`, `?` | None | Prints the command list to BLE and USB CDC. |
+| `type` | `"text"` | Types text. Supports `\n`, `\t`, `\"`, and `\\` escapes. |
+| `enter`, `tab`, `backspace` | None | Sends one key press. |
+| `press` | `<key> [ms]` | Presses `shift`, `ctrl`, `alt`, `gui`, `win`, `right`, `left`, `f5`, `gui l`, `gui d`, or `ctrl shift esc`. |
+| `hold`, `release` | `<mod>` | Holds or releases `shift`, `ctrl`, `alt`, `gui`, or `win`. |
+| `delay` | `<ms>` | Waits for 1 to 30000 ms. |
+| `media` | `<action>` | Sends `play_pause`, `volume_up`, `volume_down`, `next`, `prev`, or `mute`. |
+| `mouse move` | `<dx> <dy>` | Moves the pointer by -127 to 127 on each axis. |
+| `mouse click` | `left\|right\|middle` | Clicks a mouse button. |
+| `mouse scroll` | `<amount>` | Scrolls the wheel by -127 to 127. |
+| `jiggler` | `on\|off\|toggle` | Moves the pointer in a 20 px square every 5 seconds. |
+| `macro define` | `m0..m15 { body }` | Saves a command chain in NVS. |
+| `macro run` | `m0..m15` | Runs a saved macro. Macros can nest two levels deep. |
+| `script save`, `script append` | `<name> { body }` | Creates or extends a script in LittleFS. |
+| `script run`, `script del` | `<name>` | Runs or deletes a stored script. |
+| `script list` | None | Lists stored scripts and their sizes. |
+| `layout` | `us\|tr_q` | Sets and saves the keyboard layout. |
+| `ble name` | `"name"` | Sets and saves the BLE advertising name. |
+| `ble passkey` | `<6-digit\|off>` | Sets or clears the BLE pairing passkey. Applies after a reset. |
+| `wifi on`, `wifi off` | None | Starts or stops the Wi-Fi access point. N16R8 only. |
+| `wifi ap` | `"ssid" "password"` | Saves WPA2 credentials and starts the access point. N16R8 only. |
+| `ota token` | `"token"\|off` | Sets or clears the web API and OTA token. N16R8 only. |
+| `vibrate` | `<ms>` | Pulses `VIB_PIN` when it is defined at build time. |
+| `help`, `?` | None | Prints the command list. |
 
-Commands can be chained with `&&` or `;`. Separators inside quoted strings and `{ ... }` macro definitions are preserved.
+Join commands with `&&` or `;`. Both separators run every command in order, even when an earlier one fails. The board reports an error if any command failed.
 
-## Repository Structure
+## Supported hardware
 
-```text
-RubberOrca/
-├── assets/
-│   └── logo.png                # Square project emblem
-├── python/
-│   ├── README.md               # Python SDK, CLI, and MCP server usage
-│   ├── pyproject.toml          # rubberorca package (SDK + CLI + rubberorca-mcp)
-│   ├── rubberorca/             # Protocol, transports, SDK, CLI, and stdio MCP server
-│   └── tests/                  # Python unittest suite (SDK + CLI + MCP)
-├── site/
-│   ├── index.html              # Browser Web Serial flasher (ESP Web Tools) and simulator
-│   ├── styles.css              # Industrial Hardware Lab theme
-│   ├── app.js                  # Dual-board selector, PCB inspector, live simulator
-│   └── manifest-*.json         # ESP Web Tools manifests (Super Mini and N16R8)
-├── docs/
-│   ├── README.md               # Documentation index
-│   ├── adr/                    # Architecture Decision Records (ADR-0001..ADR-0004)
-│   ├── architecture.md         # Dual-core BLE/HID flow and NVS layout
-│   ├── cli-and-mcp.md          # Python CLI flags and stdio MCP server reference
-│   ├── examples.md             # Python BLE/Serial, Web Bluetooth, and macro examples
-│   ├── hardware.md             # Board specs, USB OTG port, and flashing guide
-│   └── protocol.md             # Wire framing, ACK codes, fallbacks, and bounds
-├── include/
-│   ├── Backend.h               # Hardware-agnostic HID, transport, and NVS callbacks
-│   └── Protocol.h              # Framing constants, buffer sizes, and BLE UUIDs
-├── src/
-│   ├── BleTransport.h/.cpp     # Thread-safe NimBLE GATT server (0xFFE0 / 0xFFE1 + passkey)
-│   ├── CommandExecutor.h/.cpp  # Command parser, chaining, jiggler, and macro dispatch
-│   ├── Esp32Backend.cpp        # TinyUSB HID, RGB status LED, USB CDC, and NVS backend
-│   ├── KeyLayout.h/.cpp        # UTF-8 decoder and Turkish Q raw HID layout mapper
-│   ├── PacketParser.h/.cpp     # Ring-buffered STX/ETX XOR frame and 1-byte parser
-│   ├── Utils.h/.cpp            # String utilities and ACK frame serializer
-│   └── main.cpp                # Arduino setup() and loop() entry point
-├── test/
-│   └── test_protocol/
-│       └── test_protocol.cpp   # Unity host unit tests for framing and commands
-├── Makefile                    # Build, test, flash, package, and lint targets
-├── platformio.ini              # Super Mini, N16R8, and native test environments
-├── release-please-config.json  # Automated semantic versioning configuration
-├── version.txt                 # Current firmware release version
-├── CONTRIBUTING.md
-├── ROADMAP.md
-├── SECURITY.md
-└── LICENSE
+| Board | Flash / PSRAM | PlatformIO environment | Macros and scripts | Wi-Fi workstation |
+| :--- | :--- | :--- | :--- | :--- |
+| ESP32-S3 Super Mini | 4 MB / 2 MB | `esp32s3_supermini` | Yes | No |
+| ESP32-S3 N16R8 DevKitC | 16 MB / 8 MB | `esp32s3_n16r8` | Yes | Yes |
+
+Physical verification on both boards is still an open item in the [roadmap](ROADMAP.md). Use the [verification checklist](docs/hardware-verification.md) to test yours.
+
+## Security and responsible use
+
+Use RubberOrca only on computers you own or have permission to control.
+
+BLE access is open by default for compatibility with RubberOtter clients, so anyone in radio range can send keystrokes. Set a passkey before using the board outside a trusted space, then reset it:
+
+```bash
+rubberorca ble-passkey 482913
 ```
 
-## Technical FAQ
+Choose your own six digits instead of the example. Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 
-**Why use BLE GATT `0xFFE0` / `0xFFE1` instead of native BLE HID?**
-Native BLE HID requires Bluetooth pairing on the target computer. Using BLE GATT for wireless control while keeping the host link strictly wired USB HID eliminates host-side Bluetooth pairing and maintains drop-in compatibility with existing RubberOtter clients.
+## Build from source
 
-**Why store macros in NVS (`Preferences`) instead of LittleFS in v1?**
-ESP32 NVS is wear-leveled, power-loss safe, and requires no filesystem image upload. Sixteen 1024-byte slots cover typical macro workloads with minimal flash overhead. LittleFS storage is planned for larger script files and an on-device Web UI in [ROADMAP.md](ROADMAP.md).
+Install [PlatformIO Core](https://platformio.org/install/cli) and Python 3.9 or newer.
 
-## Contributing and Security
+```bash
+git clone https://github.com/AtaCanYmc/RubberOrca.git
+cd RubberOrca
+make test
+make flash-supermini   # or: make flash-n16r8
+```
 
-- Browse full technical references in [docs/README.md](docs/README.md) ([architecture](docs/architecture.md), [hardware](docs/hardware.md), [protocol](docs/protocol.md), [cli-and-mcp](docs/cli-and-mcp.md), [examples](docs/examples.md), [ADRs](docs/adr/README.md)).
-- Read [CONTRIBUTING.md](CONTRIBUTING.md) for branch conventions, Conventional Commits, and local verification steps.
-- Report security vulnerabilities privately using [SECURITY.md](SECURITY.md).
-- Track upcoming milestones in [ROADMAP.md](ROADMAP.md).
+| Path | Contents |
+| :--- | :--- |
+| [`src/`](src), [`include/`](include) | Firmware, protocol constants, and the hardware abstraction |
+| [`python/`](python) | SDK, CLI, MCP server, and their tests |
+| [`test/`](test) | Native protocol and command tests |
+| [`docs/`](docs) | Guides, references, and architecture decisions |
+| [`site/`](site) | Web flasher published to GitHub Pages |
+
+## Contributing
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Planned work is listed in [ROADMAP.md](ROADMAP.md), and past changes are in [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
-Licensed under the Apache License 2.0. See [LICENSE](LICENSE) for full terms.
+[Apache License 2.0](LICENSE)

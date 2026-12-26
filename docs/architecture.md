@@ -1,8 +1,8 @@
-[Back to Documentation](README.md) | [Back to Root README](../README.md)
+[Back to Documentation](README.md)
 
 # Architecture
 
-RubberOrca consolidates the two-chip `ATmega32U4` plus `HM-10` UART bridge from RubberOtter onto a single ESP32-S3 SoC while preserving host-side stealth and client-side protocol compatibility.
+RubberOrca puts the work of RubberOtter's `ATmega32U4` and `HM-10` on one ESP32-S3. The target computer still sees a wired USB device, and existing clients keep using the same protocol.
 
 ## System Data Flow
 
@@ -31,3 +31,16 @@ Persistent state is stored in ESP32 NVS via `Preferences` under namespace `orca`
 | `ble_passkey` | UInt32 | 4 bytes | `0` (disabled) | Optional 6-digit static BLE bonding passkey (`100000`..`999999`). |
 | `kbd_layout` | UInt8 | 1 byte | `0` (`us`) | Active USB HID keyboard layout (`0` = US, `1` = Turkish Q). |
 | `m0` .. `m15` | String | 1023 bytes | Empty | Macro command chains persisted by `macro define mX { ... }`. |
+| `wifi_ssid` | String | 32 bytes | `RubberOrca-AP` | SoftAP name persisted by `wifi ap`. N16R8 only. |
+| `wifi_pass` | String | 63 bytes | Empty | SoftAP WPA2 password persisted by `wifi ap`. N16R8 only. |
+| `ota_token` | String | 64 bytes | Empty (disabled) | API, WebSocket, and OTA token persisted by `ota token`. N16R8 only. |
+
+These values are stored without application-level encryption. Anyone with physical access to the board may be able to read them from flash.
+
+## LittleFS Script Storage
+
+`src/ScriptStore.cpp` stores up to 64 files of 32 KB each under `/scripts/`. `src/DuckyRunner.cpp` executes them one line at a time from a 256-byte buffer, so script size does not affect stack use. See [scripts and macros](scripts-and-macros.md) for the syntax and [ADR-0003](adr/ADR-0003-hybrid-nvs-and-littlefs-storage.md) for the reasoning.
+
+## Wi-Fi Workstation
+
+On the N16R8, `src/WifiWorkstation.cpp` runs an HTTP server on port 80 and a WebSocket server on port 81 from the same `loopTask`. Wi-Fi stays off until `wifi on` or `wifi ap` runs. Long command chains block this loop, so the web UI does not respond until they finish. See the [Wi-Fi workstation guide](wifi-workstation.md).

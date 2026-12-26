@@ -1,4 +1,4 @@
-[Back to Documentation](README.md) | [Back to Root README](../README.md)
+[Back to Documentation](README.md)
 
 # Wire Protocol Specification
 
@@ -73,6 +73,25 @@ When the parser is in `WAIT_STX`, raw bytes in `0x10`..`0x8F` trigger direct act
 | `ble passkey <pin\|off>` | `off`, `0`, or 6-digit integer `100000`..`999999` | NACK (`code 1`) |
 | `layout <us\|tr_q>` | `us`, `tr_q`, `tr-q`, or `tr` | NACK (`code 1`) |
 | `macro run` nesting | Max depth `2` | NACK (`code 1`) |
+| `macro define` body | 1023 bytes | Truncated to 1023 bytes |
+| `script` name | `^[a-zA-Z0-9_-]{1,32}(\.orca\|\.txt)?$` | NACK (`code 1`) |
+| `script` file size and count | 32768 bytes, 64 files | NACK (`code 1`) |
+| `wifi ap` SSID and password | 1 to 32 and 8 to 63 printable ASCII chars | NACK (`code 1`) |
+| `ota token` | `off` or 12 to 64 printable ASCII chars without spaces | NACK (`code 1`) |
+
+`wifi` and `ota token` return `code 1` on firmware built without the Wi-Fi workstation, including the Super Mini build.
+
+## Command Chains
+
+Commands are separated by `&&` or `;`. Separators inside quotes and `{ ... }` bodies are preserved.
+
+Both separators behave the same way: every command runs in order, even after an earlier one fails. The board sends one ACK when the chain finishes, with `code 1` if any command failed.
+
+## Text Responses
+
+`help` and `script list` send plain text over BLE notify and USB CDC before their ACK frame. A client that sends these commands must read past the text to find the ACK.
+
+See the [command table](../README.md#commands) for the full list of commands.
 
 ## BLE Passkey Bonding and Keyboard Layouts
 

@@ -10,9 +10,12 @@
 
 RubberOrca emulates a wired USB HID keyboard and mouse controlled over BLE 5.0. Security reports of particular interest include:
 
-- Unauthorized BLE access or bonding bypasses once pairing controls are introduced.
+- BLE passkey or bonding bypasses when `ble passkey` is set.
 - Buffer overflows, integer overflows, or parser crashes in `PacketParser` and `CommandExecutor`.
+- Authentication bypasses in the N16R8 HTTP API, WebSocket, or OTA endpoint.
 - NVS corruption or unintended USB HID injection outside authorized commands.
+
+BLE access without a passkey is the documented default and is not a vulnerability. Set one with `rubberorca ble-passkey <6-digit>` and reset the board before using it outside a trusted space.
 
 ## Reporting a Vulnerability
 
