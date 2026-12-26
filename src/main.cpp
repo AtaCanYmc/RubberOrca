@@ -7,6 +7,9 @@
 #include "WifiWorkstation.h"
 #include <Arduino.h>
 
+// Commands poll the transports while they run, which adds to the deepest macro call stack
+SET_LOOP_TASK_STACK_SIZE(16 * 1024);
+
 void esp32Backend_init();
 void esp32Backend_updateStatusLed(bool bleConnected, bool jigglerActive);
 
@@ -20,23 +23,7 @@ void setup() {
 }
 
 void loop() {
-  uint8_t chunk[64];
-
-  size_t nBle = bleTransport_read(chunk, sizeof(chunk));
-  if (nBle > 0) {
-    packetParser_feed(chunk, nBle);
-  }
-
-  size_t nUsb = 0;
-  while (Serial && Serial.available() && nUsb < sizeof(chunk)) {
-    int b = Serial.read();
-    if (b < 0) break;
-    chunk[nUsb++] = static_cast<uint8_t>(b);
-  }
-  if (nUsb > 0) {
-    packetParser_feed(chunk, nUsb);
-  }
-
+  backend_poll_input();
   packetParser_process();
   jiggler_poll();
 #ifdef RO_ENABLE_WIFI_WORKSTATION

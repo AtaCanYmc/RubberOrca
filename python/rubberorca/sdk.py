@@ -64,6 +64,10 @@ class RubberOrca:
         """Request device health. The `key=value` lines are in `Ack.text`."""
         return self.send("status")
 
+    def stop(self) -> Ack:
+        """Stop the running command, macro, or script and release held keys."""
+        return self.send("stop")
+
     def type(self, text: str) -> Ack:
         return self.send(f'type "{escape_text(text)}"')
 

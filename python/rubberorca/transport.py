@@ -8,6 +8,7 @@ from .protocol import (
     BLE_CHUNK_SIZE,
     CHAR_UUID,
     SERVICE_UUID,
+    STOP_SEQ,
     Ack,
     ProtocolError,
     ack_received,
@@ -55,12 +56,13 @@ async def send_ble_frame(
             raise RuntimeError("No RubberOrca BLE device found (Service 0xFFE0)")
         target = device
 
+    seq = frame[2] if expect_ack else None
     ack_event = asyncio.Event()
     rx_buf = bytearray()
 
     def on_notify(_sender: object, data: bytearray) -> None:
         rx_buf.extend(data)
-        if ack_received(rx_buf):
+        if ack_received(rx_buf, seq):
             ack_event.set()
 
     async with BleakClient(target, timeout=timeout) as client:
@@ -74,7 +76,7 @@ async def send_ble_frame(
             return None
 
         await asyncio.wait_for(ack_event.wait(), timeout=timeout)
-        return parse_response(rx_buf)
+        return parse_response(rx_buf, seq)
 
 
 def send_serial_frame(
@@ -97,7 +99,7 @@ def send_serial_frame(
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
             raw.extend(ser.read(ser.in_waiting or 1))
-            ack = parse_response(raw)
+            ack = parse_response(raw, frame[2])
             if ack:
                 return ack
         raise ProtocolError(f"Timed out waiting for ACK on {port} (got {len(raw)} bytes)")
@@ -113,6 +115,8 @@ def send_command(
     seq: int = 1,
 ) -> Ack:
     """Encode and transmit a command over Serial (if `port` given) or BLE."""
+    if command.strip().lower() == "stop":
+        seq = STOP_SEQ
     frame = build_frame(command, seq=seq)
     if port:
         ack = send_serial_frame(frame, port=port, baud=baud, timeout=timeout, expect_ack=True)

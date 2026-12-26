@@ -10,10 +10,11 @@ namespace {
 
 constexpr int DUCKY_MAX_DELAY_MS = 30000;
 
-void type_layout_aware(const char* s) {
-  if (!s) return;
+bool type_layout_aware(const char* s) {
+  if (!s) return true;
   bool trq = (backend_get_layout() == static_cast<uint8_t>(KeyboardLayout::TR_Q));
   while (*s) {
+    if (command_should_stop()) return false;
     uint32_t cp = trq ? keyLayout_nextCodepoint(&s) : static_cast<unsigned char>(*s++);
     if (trq) {
       HidStroke stroke;
@@ -24,6 +25,7 @@ void type_layout_aware(const char* s) {
       backend_key_write_char(static_cast<char>(cp));
     }
   }
+  return true;
 }
 
 bool map_special_key(const char* tok, KeyCode* out) {
@@ -125,6 +127,7 @@ bool constant_time_equals(const char* a, const char* b) {
 
 bool ducky_execute_line(const char* rawLine, uint32_t* defaultDelayMs) {
   if (!rawLine) return true;
+  if (command_should_stop()) return false;
 
   char buf[256];
   strncpy(buf, rawLine, sizeof(buf) - 1);
@@ -148,18 +151,17 @@ bool ducky_execute_line(const char* rawLine, uint32_t* defaultDelayMs) {
   if (strncasecmp(s, "DELAY ", 6) == 0) {
     int d = parse_int(s + 6);
     if (d <= 0 || d > DUCKY_MAX_DELAY_MS) return false;
-    backend_delay_ms(static_cast<uint32_t>(d));
-    return true;
+    return command_wait(static_cast<uint32_t>(d));
   }
 
   // STRING / STRINGLN
   bool executed = false;
   if (strncasecmp(s, "STRINGLN ", 9) == 0) {
-    type_layout_aware(s + 9);
+    if (!type_layout_aware(s + 9)) return false;
     backend_key_write(KeyCode::RETURN);
     executed = true;
   } else if (strncasecmp(s, "STRING ", 7) == 0) {
-    type_layout_aware(s + 7);
+    if (!type_layout_aware(s + 7)) return false;
     executed = true;
   } else {
     KeyCode singleKey;
@@ -190,7 +192,7 @@ bool ducky_execute_line(const char* rawLine, uint32_t* defaultDelayMs) {
   }
 
   if (executed && defaultDelayMs && *defaultDelayMs > 0) {
-    backend_delay_ms(*defaultDelayMs);
+    return command_wait(*defaultDelayMs);
   }
   return executed;
 }

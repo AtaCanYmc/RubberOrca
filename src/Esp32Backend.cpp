@@ -2,6 +2,8 @@
 
 #include "Backend.h"
 #include "BleTransport.h"
+#include "CommandExecutor.h"
+#include "PacketParser.h"
 #include "Protocol.h"
 #include "ScriptStore.h"
 #include "WifiWorkstation.h"
@@ -167,6 +169,33 @@ void backend_send_text(const char* text) {
   if (Serial) Serial.print(text);
 }
 
+void backend_poll_input() {
+  uint8_t chunk[64];
+
+  // Read only what the parser can hold. The rest stays in the transport buffers.
+  size_t room = packetParser_free();
+  size_t nBle = bleTransport_read(chunk, room < sizeof(chunk) ? room : sizeof(chunk));
+  if (nBle > 0) {
+    packetParser_feed(chunk, nBle);
+  }
+
+  room = packetParser_free();
+  size_t limit = room < sizeof(chunk) ? room : sizeof(chunk);
+  size_t nUsb = 0;
+  while (nUsb < limit && Serial && Serial.available()) {
+    int b = Serial.read();
+    if (b < 0) break;
+    chunk[nUsb++] = static_cast<uint8_t>(b);
+  }
+  if (nUsb > 0) {
+    packetParser_feed(chunk, nUsb);
+  }
+
+#ifdef RO_ENABLE_WIFI_WORKSTATION
+  wifiWorkstation_receive();
+#endif
+}
+
 void backend_read_health(BackendHealth* out) {
   if (!out) return;
   *out = {};
@@ -253,7 +282,7 @@ uint32_t backend_millis() {
 void backend_vibrate(uint16_t ms) {
 #ifdef VIB_PIN
   digitalWrite(VIB_PIN, HIGH);
-  delay(ms);
+  command_wait(ms);
   digitalWrite(VIB_PIN, LOW);
 #else
   (void)ms;
