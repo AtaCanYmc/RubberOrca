@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.1.5](https://github.com/AtaCanYmc/RubberOrca/compare/rubber-orca-v0.1.4...rubber-orca-v0.1.5) (2026-12-26)
+
+
+### Features
+
+* add link to RubberDeck Control PWA in navigation and update README for client clarification ([cc7e4d7](https://github.com/AtaCanYmc/RubberOrca/commit/cc7e4d7abd7ee03d16130492dfb2dc7cb7f79d7f))
+* add status command for device health ([#15](https://github.com/AtaCanYmc/RubberOrca/issues/15)) ([36ce9dc](https://github.com/AtaCanYmc/RubberOrca/commit/36ce9dc5834275e08ff0514162b4e1a9f890ad05))
+* add stop command to interrupt running commands ([#17](https://github.com/AtaCanYmc/RubberOrca/issues/17)) ([26110e4](https://github.com/AtaCanYmc/RubberOrca/commit/26110e4f96cf2809b603757164601d7268f20d77))
+* **site:** redesign the web flasher with a live frame builder ([bb9e181](https://github.com/AtaCanYmc/RubberOrca/commit/bb9e181146b28511d8047757982e1a3294c67a53))
+
+
+### Bug Fixes
+
+* **python:** read device text sent before the ACK ([#11](https://github.com/AtaCanYmc/RubberOrca/issues/11)) ([1892e06](https://github.com/AtaCanYmc/RubberOrca/commit/1892e06f85cff9b6b5f62b90b0ac814c9b1e655c))
+
+
+### Documentation
+
+* **adr:** correct OTA status code in ADR-0004 ([#14](https://github.com/AtaCanYmc/RubberOrca/issues/14)) ([f5a14cc](https://github.com/AtaCanYmc/RubberOrca/commit/f5a14ccdc77b8dd1157e5230d8c8e81c389af946))
+* describe script list output ([6aed13b](https://github.com/AtaCanYmc/RubberOrca/commit/6aed13b2a9b90c54c36f786b0c069e2ca4b20d53))
+* rewrite README and add user guides ([8753a98](https://github.com/AtaCanYmc/RubberOrca/commit/8753a983659697ad172eca4b3e63c520c7ccf591))
+* rewrite README and guides, redesign the flasher site ([ce5708f](https://github.com/AtaCanYmc/RubberOrca/commit/ce5708f2ce2fbea7f03f010f49c1b6c537fac611))
+* **roadmap:** reorganize by goal and add missing items ([#16](https://github.com/AtaCanYmc/RubberOrca/issues/16)) ([0be2ba6](https://github.com/AtaCanYmc/RubberOrca/commit/0be2ba6fae190712add232406942579d871643fa))
+* **site:** use the atacanymc.com.tr domain in site URLs ([#13](https://github.com/AtaCanYmc/RubberOrca/issues/13)) ([7a3eaf5](https://github.com/AtaCanYmc/RubberOrca/commit/7a3eaf5b563391fc5e8b3f6886ed33dabe952e00))
+
 ## [0.1.4](https://github.com/AtaCanYmc/RubberOrca/compare/rubber-orca-v0.1.3...rubber-orca-v0.1.4) (2026-11-21)
 
 
