@@ -32,7 +32,13 @@ rubberorca script run demo.orca
 rubberorca script del demo.orca
 ```
 
-`script list` sends its listing as text over BLE and USB serial. The `rubberorca` CLI expects only an acknowledgement, so it cannot show the list and may report an unexpected frame. To read it, keep `make monitor` open on the board's USB port while you send `rubberorca script list` over BLE. On the N16R8, you can also use [`GET /api/scripts`](wifi-workstation.md#http-api).
+To see what is stored, run:
+
+```bash
+rubberorca script list
+```
+
+Version 0.1.4 and earlier of the Python package cannot show the list and report `Invalid ACK framing`. Upgrade the package, or keep `make monitor` open on the board's USB port while you send the command over BLE.
 
 Names may contain letters, digits, `_`, and `-`, up to 32 characters, with an optional `.orca` or `.txt` extension.
 

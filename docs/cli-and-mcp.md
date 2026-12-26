@@ -52,7 +52,7 @@ orca.jiggler("toggle")
 | `script_save(name, body, append=False)` | Strings, optional bool | Creates, replaces, or extends a LittleFS script. |
 | `script_run(name)` | String | Runs a stored script. |
 | `script_delete(name)` | String | Deletes a stored script. |
-| `script_list()` | None | Requests the script list. See [how to read it](scripts-and-macros.md#scripts). |
+| `script_list()` | None | Returns an `Ack` with the list in `text`. Needs a version after 0.1.4. |
 | `wifi_on()`, `wifi_off()` | None | Starts or stops the SoftAP. N16R8 only. |
 | `wifi_ap(ssid, password)` | Strings | Saves WPA2 credentials and starts the SoftAP. N16R8 only. |
 | `set_ota_token(token)` | 12..64 chars or `"off"` | Sets or clears the web API and OTA token. N16R8 only. |
@@ -91,7 +91,7 @@ orca.jiggler("toggle")
 | `script save` | `<name> <body>` | Creates or replaces a LittleFS script. |
 | `script append` | `<name> <body>` | Adds a line to a LittleFS script. |
 | `script run`, `script del` | `<name>` | Runs or deletes a stored script. |
-| `script list` | None | Requests the script list. See [how to read it](scripts-and-macros.md#scripts). |
+| `script list` | None | Prints stored scripts and their sizes. Needs a version after 0.1.4. |
 | `wifi on`, `wifi off` | None | Starts or stops the SoftAP. N16R8 only. |
 | `wifi ap` | `<ssid> <password>` | Saves WPA2 credentials and starts the SoftAP. N16R8 only. |
 | `ota-token` | `<token\|off>` | Sets or clears the web API and OTA token. N16R8 only. |
