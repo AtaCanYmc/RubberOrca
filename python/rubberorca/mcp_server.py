@@ -185,6 +185,8 @@ class RubberOrcaMcpServer:
             seq=self._next_seq(),
         )
         text = f"ACK seq={ack.seq} {'OK' if ack.ok else f'ERR(code={ack.code})'}"
+        if ack.text:
+            text = f"{ack.text.rstrip()}\n{text}"
         return {"content": [{"type": "text", "text": text}], "isError": not ack.ok}
 
     def call_tool(self, name: str, args: dict[str, Any]) -> dict[str, Any]:

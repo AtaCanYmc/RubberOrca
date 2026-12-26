@@ -207,6 +207,8 @@ def main(argv: Optional[list[str]] = None) -> int:
             timeout=args.timeout,
             seq=args.seq,
         )
+        if ack.text:
+            print(ack.text.rstrip("\n"))
         status = "OK" if ack.ok else f"ERR(code={ack.code})"
         print(f"ACK seq={ack.seq} {status}")
         return 0 if ack.ok else 2
