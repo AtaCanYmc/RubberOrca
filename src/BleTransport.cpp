@@ -7,6 +7,7 @@
 #include <BLESecurity.h>
 #include <BLEServer.h>
 #include <BLEUtils.h>
+#include <host/ble_gap.h>
 
 namespace {
 
@@ -125,6 +126,11 @@ void bleTransport_setName(const char* name) {
 
 bool bleTransport_isConnected() {
   return bleConnected;
+}
+
+bool bleTransport_readRssi(int8_t* out) {
+  if (!out || !bleConnected || !bleServer) return false;
+  return ble_gap_conn_rssi(bleServer->getConnId(), out) == 0;
 }
 
 #endif  // ARDUINO_ARCH_ESP32

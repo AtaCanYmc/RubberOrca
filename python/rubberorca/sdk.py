@@ -60,6 +60,10 @@ class RubberOrca:
             timeout=self.timeout,
         )
 
+    def status(self) -> Ack:
+        """Request device health. The `key=value` lines are in `Ack.text`."""
+        return self.send("status")
+
     def type(self, text: str) -> Ack:
         return self.send(f'type "{escape_text(text)}"')
 

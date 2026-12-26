@@ -89,7 +89,20 @@ Both separators behave the same way: every command runs in order, even after an 
 
 ## Text Responses
 
-`help` and `script list` send plain text over BLE notify and USB CDC before their ACK frame. A client that sends these commands must read past the text to find the ACK.
+`help`, `status`, and `script list` send plain text over BLE notify and USB CDC before their ACK frame. A client that sends these commands must read past the text to find the ACK. The text never contains `STX`, so the first `0x02` byte starts the ACK.
+
+`status` (or `info`) sends one `key=value` pair per line:
+
+| Key | Value |
+| :--- | :--- |
+| `uptime_s` | Seconds since boot. |
+| `heap_free` | Free heap in bytes. |
+| `heap_min` | Lowest free heap since boot, in bytes. |
+| `fs_used`, `fs_total` | LittleFS usage and capacity in bytes. `fs_total` is `0` when the filesystem is not mounted. |
+| `ble_rssi` | Signal strength of the connected BLE client in dBm, or `none` without one. |
+| `layout` | `us` or `tr_q`. |
+
+Later versions may add keys, so ignore any you do not recognize.
 
 See the [command table](../README.md#commands) for the full list of commands.
 

@@ -26,6 +26,18 @@ TOOLS: list[dict[str, Any]] = [
         },
     },
     {
+        "name": "device_status",
+        "description": "Read device health: uptime, heap, script storage, BLE signal strength, and keyboard layout.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "port": {"type": "string"},
+                "address": {"type": "string"},
+            },
+            "additionalProperties": False,
+        },
+    },
+    {
         "name": "type_text",
         "description": "Type ASCII text onto the target host over wired USB HID keyboard.",
         "inputSchema": {
@@ -199,6 +211,9 @@ class RubberOrcaMcpServer:
                 "serial": [{"port": d, "description": desc} for d, desc in serial_ports],
             }
             return {"content": [{"type": "text", "text": json.dumps(payload, indent=2)}], "isError": False}
+
+        if name == "device_status":
+            return self._dispatch_wire("status", args)
 
         if name == "type_text":
             text = str(args["text"])

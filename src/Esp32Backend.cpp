@@ -11,6 +11,7 @@
 #include <USBHIDConsumerControl.h>
 #include <USBHIDKeyboard.h>
 #include <USBHIDMouse.h>
+#include <esp_timer.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -164,6 +165,23 @@ void backend_send_text(const char* text) {
   size_t len = strlen(text);
   bleTransport_send(reinterpret_cast<const uint8_t*>(text), len);
   if (Serial) Serial.print(text);
+}
+
+void backend_read_health(BackendHealth* out) {
+  if (!out) return;
+  *out = {};
+  out->uptimeS = static_cast<uint32_t>(esp_timer_get_time() / 1000000);
+  out->heapFree = ESP.getFreeHeap();
+  out->heapMinFree = ESP.getMinFreeHeap();
+#ifdef RO_ENABLE_LITTLEFS
+  size_t used = 0;
+  size_t total = 0;
+  if (scriptStore_usage(&used, &total)) {
+    out->fsUsed = static_cast<uint32_t>(used);
+    out->fsTotal = static_cast<uint32_t>(total);
+  }
+#endif
+  out->bleRssiValid = bleTransport_readRssi(&out->bleRssi);
 }
 
 void backend_key_write_char(char c) {

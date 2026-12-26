@@ -28,6 +28,7 @@ class TestMcpServer(unittest.TestCase):
 
     def test_tools_call_dispatches_expected_wire_commands(self):
         cases = [
+            ("device_status", {}, "status"),
             ("type_text", {"text": 'hi "orca"\n'}, 'type "hi \\"orca\\"\\n"'),
             ("press_key", {"key": "enter"}, "enter"),
             ("press_key", {"key": "gui l", "ms": 80}, "press gui l 80"),

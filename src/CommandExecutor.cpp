@@ -5,6 +5,7 @@
 #include "Protocol.h"
 #include "Utils.h"
 #include <ctype.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -40,6 +41,7 @@ void sendHelp() {
   backend_send_text(
       "RubberOrca (ESP32-S3) - Available commands:\n"
       "  help, ?                      - show this help\n"
+      "  status, info                 - show uptime, heap, storage, BLE signal, layout\n"
       "  ble name \"...\"               - set BLE name (persisted in NVS)\n"
       "  ble passkey <6-digit|off>    - set BLE bonding passkey (persisted in NVS)\n"
       "  layout <us|tr_q>             - set USB HID keyboard layout (persisted in NVS)\n"
@@ -62,6 +64,29 @@ void sendHelp() {
       "  wifi on|off|ap \"s\" \"p\"       - control N16R8 Wi-Fi SoftAP (WPA2)\n"
       "  ota token \"<12+>|off\"        - configure authenticated OTA token\n"
       "  Commands may be chained with && or ;\n");
+}
+
+void sendStatus() {
+  BackendHealth h = {};
+  backend_read_health(&h);
+
+  char rssi[8] = "none";
+  if (h.bleRssiValid) snprintf(rssi, sizeof(rssi), "%d", h.bleRssi);
+  bool trq = (backend_get_layout() == static_cast<uint8_t>(KeyboardLayout::TR_Q));
+
+  char out[192];
+  snprintf(out, sizeof(out),
+           "uptime_s=%lu\n"
+           "heap_free=%lu\n"
+           "heap_min=%lu\n"
+           "fs_used=%lu\n"
+           "fs_total=%lu\n"
+           "ble_rssi=%s\n"
+           "layout=%s\n",
+           static_cast<unsigned long>(h.uptimeS), static_cast<unsigned long>(h.heapFree),
+           static_cast<unsigned long>(h.heapMinFree), static_cast<unsigned long>(h.fsUsed),
+           static_cast<unsigned long>(h.fsTotal), rssi, trq ? "tr_q" : "us");
+  backend_send_text(out);
 }
 
 void keyboard_type_text(const char* s) {
@@ -195,6 +220,11 @@ bool execute_single(char* s, uint8_t depth) {
 
   if (iequals(s, "help") || iequals(s, "?")) {
     sendHelp();
+    return true;
+  }
+
+  if (iequals(s, "status") || iequals(s, "info")) {
+    sendStatus();
     return true;
   }
 

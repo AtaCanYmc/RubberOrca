@@ -36,6 +36,7 @@ orca.jiggler("toggle")
 | `send(command)` | Raw string | Sends any command or `&&` / `;` chain and returns `Ack`. |
 | `raw_byte(value)` | `0x10`..`0x8F` | Sends single-byte fallback without ACK. |
 | `type(text)` | String | Escapes quotes/newlines/tabs and sends `type "..."`. |
+| `status()` | None | Returns an `Ack` with device health in `text`. See [the keys](protocol.md#text-responses). |
 | `delay(ms)` | `1`..`30000` | Pauses execution on device. |
 | `key(name)` | `enter\|tab\|backspace` | Sends single keystroke. |
 | `press(mod, ms=None)` | Modifier/combo, optional ms | Sends modifier or shortcut combo (`1`..`5000` ms). |
@@ -74,6 +75,7 @@ orca.jiggler("toggle")
 | Subcommand | Arguments | Wire Output |
 | :--- | :--- | :--- |
 | `scan` | None | Lists BLE `0xFFE0` peripherals and local serial ports. |
+| `status` | None | Prints uptime, free memory, script storage, BLE signal, and layout. |
 | `send` | `<payload>` | Sends raw command or `&&` / `;` chain verbatim. |
 | `type` | `<text>` | Escapes `"`, `\`, `\n`, `\t` and sends `type "..."`. |
 | `key` | `enter\|tab\|backspace` | Sends single keystroke command. |
@@ -124,6 +126,7 @@ These tools send real input to the target computer. Keep approval prompts on in 
 | Tool | Required Arguments | Optional Arguments |
 | :--- | :--- | :--- |
 | `scan_devices` | None | `timeout` (`0.5`..`15.0`) |
+| `device_status` | None | `port`, `address` |
 | `type_text` | `text` | `port`, `address` |
 | `press_key` | `key` | `ms` (`1`..`5000`), `port`, `address` |
 | `media_control` | `action` | `port`, `address` |

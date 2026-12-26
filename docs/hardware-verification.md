@@ -37,6 +37,7 @@ Expected:
 
 ```bash
 rubberorca scan
+rubberorca status
 rubberorca type "hello from RubberOrca BLE"
 rubberorca key enter
 rubberorca media volume_up
@@ -48,6 +49,7 @@ rubberorca --port /dev/cu.usbmodemXXXX send 'type "usb cdc ok" && enter'
 
 Expected:
 - Every command returns `ACK seq=... OK`.
+- `status` shows a negative `ble_rssi` over BLE, and `ble_rssi=none` over USB with no BLE client connected.
 - RGB LED switches to dim green `(0, 16, 0)` on BLE connect and dim amber `(16, 10, 0)` while jiggler is active.
 - NVS persistence check: run `rubberorca macro define m0 'type "nvs ok" && enter'` and `rubberorca ble-name "OrcaTest"`, unplug and replug USB, then confirm `rubberorca scan` shows `OrcaTest` and `rubberorca macro run m0` executes.
 
